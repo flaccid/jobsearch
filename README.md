@@ -7,7 +7,7 @@ A self-hosted Django workbench for finding jobs, reviewing eligibility, preparin
 
 **Submission is manual.** Saving a draft, recording a receipt or changing a stage never sends an application.
 
-[Screenshots](#screenshots) · [Production deployment](docs/production.md) · [Roadmap](ROADMAP.md) · [Issues](https://github.com/flaccid/jobsearch/issues) · [Releases](https://github.com/flaccid/jobsearch/releases)
+[Screenshots](#screenshots) · [Kubernetes](deploy/kubernetes/) · [Docker deployment](docs/production.md) · [Roadmap](ROADMAP.md) · [Issues](https://github.com/flaccid/jobsearch/issues) · [Releases](https://github.com/flaccid/jobsearch/releases)
 
 ## Docker Compose quick start
 
@@ -77,7 +77,8 @@ Keep an independently recoverable off-machine copy. `python -m tracker.offsite -
 
 ## Production
 
-[Deploy directly from a public Git revision](docs/production.md) with Docker Compose, automatic HTTPS and private persistent storage. The local quick starts are for loopback use.
+- [Kubernetes example](deploy/kubernetes/): deploy a digest-pinned release with a persistent volume, Service and TLS Ingress.
+- [Docker Compose](docs/production.md): build from a public Git revision with automatic HTTPS and private persistent storage.
 
 ## Development
 
