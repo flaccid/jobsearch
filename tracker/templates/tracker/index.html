@@ -1,0 +1,107 @@
+{% extends "admin/base_site.html" %}
+{% load log %}
+{% block bodyclass %}overview-home{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="overview">
+  {% if perms.tracker.view_opportunity %}
+    {% url 'admin:tracker_opportunity_changelist' as jobs %}
+    <header>
+      <h1>Opportunity overview</h1>
+      <div><a href="{% url 'ranked_jobs' %}">Ranked matches</a> · <a class="button" href="{{ jobs }}">Review opportunities →</a></div>
+    </header>
+    {% include "tracker/reminders.html" %}
+    {% if incomplete_searches %}
+      <section class="overview-panel">
+        <h2>Incomplete searches</h2>
+        {% for search in incomplete_searches %}
+          <p>{{ search.source }} · {{ search.finished|date:"j M H:i T" }} ·
+            {% if search.status %}{{ search.status }}. Next search eligible after {{ search.retry|date:"j M H:i T" }}.
+            {% else %}Provider search failed.{% endif %}</p>
+        {% endfor %}
+        <a href="{% url 'admin:tracker_importrun_changelist' %}">View import runs</a>
+      </section>
+    {% endif %}
+    <div class="overview-charts">
+      <section class="overview-panel">
+        <h2>By status <a href="{{ jobs }}?stage__exact=open">{{ open_count }} open →</a></h2>
+        <div class="status-chart">
+          <a class="status-ring" href="{{ jobs }}?stage__exact=all"
+             {% if total %}style="background: conic-gradient({% for row in statuses %}var(--{{ row.key }}) 0 calc(1turn * {{ row.end }} / {{ total }}){% if not forloop.last %}, {% endif %}{% endfor %})"{% endif %}>
+            <span><strong>{{ total }}</strong>All opportunities</span>
+          </a>
+          <div class="status-legend">
+            {% for row in statuses %}
+              <a href="{{ jobs }}?stage__exact={{ row.key }}">
+                <i style="background:var(--{{ row.key }})"></i>{{ row.label }} <strong>{{ row.count }}</strong>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+      <section class="overview-panel">
+        <h2>By source</h2>
+        {% for source in sources %}
+          <a class="source-row" href="{{ jobs }}?stage__exact=all&amp;source={{ source.key|urlencode }}">
+            {{ source.label }} <strong>{{ source.count }}</strong>
+            <span><i style="width:{% widthratio source.count sources.0.count 100 %}%"></i></span>
+          </a>
+        {% empty %}
+          <p>Sources will appear when you add your first opportunity.</p>
+        {% endfor %}
+        {% if overlap %}<p class="quiet">Jobs listed on multiple sources count once per source.</p>{% endif %}
+      </section>
+    </div>
+    {% if destinations %}
+      <details class="overview-panel">
+        <summary>My outcomes by destination</summary>
+        <p>Each application counts once per site in each column. Issues are self-reported. Confirmations come from recorded submissions.</p>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Site</th><th>Manual intervention</th><th>Form or upload failed</th><th>Confirmed</th></tr></thead>
+            <tbody>
+              {% for row in destinations %}
+                <tr><th scope="row">{{ row.host }}</th><td>{{ row.manual }}</td><td>{{ row.failure }}</td><td>{{ row.confirmed }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    {% endif %}
+    {% if sources %}
+      <details class="overview-panel">
+        <summary>Outcomes by source</summary>
+        <p>Qualified counts jobs marked Confirmed AU remote. Submitted counts your recorded submissions. Interviews count jobs currently or previously marked Interviewing. Each job counts once per source.</p>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Source</th><th>Jobs</th><th>Qualified</th><th>Submitted</th><th>Interviews</th><th>Closure reasons</th></tr></thead>
+            <tbody>
+              {% for source in sources %}
+                <tr>
+                  <th scope="row"><a href="{{ jobs }}?stage__exact=all&amp;source={{ source.key|urlencode }}">{{ source.label }}</a></th>
+                  <td>{{ source.count }}</td><td>{{ source.qualified }}</td><td>{{ source.submitted }}</td><td>{{ source.interviews }}</td>
+                  <td>{{ source.reasons|join:" · "|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    {% endif %}
+  {% endif %}
+  <section class="overview-panel">
+    <h2>Recent actions</h2>
+    {% get_admin_log 10 as actions for_user user %}
+    {% for entry in actions %}
+      <div class="recent-row">
+        <span>{% if entry.is_addition %}Added{% elif entry.is_deletion %}Deleted{% else %}Changed{% endif %}</span>
+        <div>
+          {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}
+          {% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}
+        </div>
+        <time datetime="{{ entry.action_time|date:'c' }}">{{ entry.action_time|date:"j M, H:i T" }}</time>
+      </div>
+    {% empty %}<p>No recent actions.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

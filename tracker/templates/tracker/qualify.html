@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block content %}
+<p role="status"><strong>LinkedIn capture extension:</strong>
+<span id="extension-status">Not detected on this page.</span></p>
+{% if job %}
+<p>{% if created %}Imported{% else %}Already in Opportunities{% endif %}: <strong>{{ job }}</strong> · {{ job.get_stage_display }}</p>
+<p><a href="{% url 'admin:tracker_opportunity_change' job.pk %}">Go to opportunity</a> · <a href="{% url 'qualify' %}">Qualify another</a></p>
+{% elif result %}
+<h2>{{ fields.title }}</h2><p>{{ fields.company }} · {{ fields.location }}</p>
+<p><strong>{{ result }}</strong></p>
+{% if blockers %}<h3>What prevents import</h3><ul>
+{% for criterion, reason in blockers %}<li><strong>{{ criterion }}:</strong> {{ reason }}</li>{% endfor %}
+</ul>{% endif %}
+{% if reminders %}<h3>To confirm — does not prevent import</h3><ul>
+{% for criterion, reason in reminders %}<li><strong>{{ criterion }}:</strong> {{ reason }}</li>{% endfor %}
+</ul>{% endif %}
+<p>Posted: {{ posted|default:"date not supplied" }} · <a href="{{ fields.url }}">Original ad</a></p>
+<details><summary>Posting text used for the check</summary>{{ fields.description|linebreaks }}</details>
+{% if token %}<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+<p>Import this opportunity?</p><button name="action" value="import">Yes, import</button>
+</form>{% endif %}
+<p><a href="{% url 'qualify' %}">Qualify another without importing</a></p>
+{% else %}
+<p>Check the posting against your Australian remote engineering criteria before adding it.</p>
+{% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+{% if blocked_url %}<p><a href="{{ blocked_url }}" target="_blank" rel="noopener noreferrer">Open this LinkedIn posting</a> in Chrome or Edge, expand the description, then click the JobSearch extension. It opens the preview here. No copying required.</p>{% endif %}
+<details{% if blocked_url %} open{% endif %}><summary>Set up one-click LinkedIn capture (Chrome or Edge)</summary>
+<p>Already installed? Version 1.0.0 cannot report its status. Download the current zip, replace the files in the folder you originally loaded, click Reload on the extension card, then refresh this page. If it still says “Not detected”, check that the extension is enabled in this browser profile and has site access to your JobSearch site.</p>
+<p><a href="{% url 'capture_extension' %}">Download the extension</a> and unzip it. Open <code>chrome://extensions</code> or <code>edge://extensions</code>, enable Developer mode, choose Load unpacked, and select the unzipped folder containing manifest.json. Pin the extension for easy access. It sends the visible job to the production workbench only when clicked.</p></details>
+{% if capture %}<p id="capture-status">Reading the captured job…</p>{% endif %}
+{% if url_fallback %}<p>The extension found the job link but couldn’t read the posting details. <a href="{{ form.url.value }}">Open the individual LinkedIn posting</a>, expand “About the job”, and click the extension there. If capture still fails, select the visible job description and click the extension again (v1.0.4 or later). No public retry was made.</p>{% endif %}
+<form method="post" action="{% url 'qualify' %}" {% if paste %}id="posting-details"{% else %}id="qualify-url"{% endif %}>{% csrf_token %}{{ form.as_p }}
+{% if not paste %}<input type="hidden" name="browser_capture" value="">
+<p>With the extension enabled, checking a LinkedIn URL opens the posting in your browser. Click the extension on the job tab to qualify it.</p>
+<script src="{% static 'tracker/qualify-url.js' %}" defer></script>{% endif %}
+<button name="action" value="{% if paste %}paste{% else %}analyse{% endif %}">Check posting</button></form>
+{% endif %}
+{% endblock %}

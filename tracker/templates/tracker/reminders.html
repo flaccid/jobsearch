@@ -1,0 +1,15 @@
+{% if search_review %}
+<aside class="overview-panel">
+  <strong>Two-month search review</strong>
+  <p>Your first saved opportunity was on {{ search_review|date:"j F Y" }}. Would you consider contracts, SRE or support roles now? Your <a href="{% url 'search_settings' %}">search criteria</a> stay in place until you decide to change them.</p>
+  <form method="post" action="{% url 'dismiss_search_review' %}">
+    {% csrf_token %}
+    <input type="hidden" name="started" value="{{ search_review|date:'Y-m-d' }}">
+    <button class="button">Dismiss reminder</button>
+  </form>
+</aside>
+{% endif %}
+{% if due_count %}
+<p class="messagelist"><a href="{% url 'admin:tracker_opportunity_changelist' %}?reminder=due">
+  <strong>{{ due_count }} application follow-up{{ due_count|pluralize }} due</strong> · Review now</a></p>
+{% endif %}

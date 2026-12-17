@@ -1,0 +1,42 @@
+<details class="screening-row" {% if question.errors or question.pending or not question.initial %}open{% endif %}>
+  <summary>Question {{ number }} · <span>{{ question.wording.value|default:"New question"|truncatechars:80 }}</span>
+    <small>{% if question.pending %} · Needs review{% elif question.initial and not question.initial.active %} · Not applicable{% elif question.initial.approved %} · Reviewed{% endif %}</small>
+  </summary>
+  {{ question.non_field_errors }}
+  <p>{{ question.wording.errors }}{{ question.wording.label_tag }} {{ question.wording }}</p>
+  <div class="review-actions">
+    <label>{{ question.kind.label }} {{ question.kind }}</label>
+    <label>{{ question.required }} {{ question.required.label }}</label>
+  </div>
+  {{ question.kind.errors }}
+  <details {% if question.page.errors or question.units.errors or question.pay_basis.errors or question.limit.errors or question.choices.errors or question.parent.errors or question.when.errors %}open{% endif %}>
+    <summary>Page, pay basis, units, character limit, choices and conditions</summary>
+    <div class="review-actions">
+      <label>{{ question.page.label }} {{ question.page }}{{ question.page.errors }}</label>
+      <label>{{ question.limit.label }} {{ question.limit }}{{ question.limit.errors }}</label>
+    </div>
+    <p>{{ question.units.errors }}{{ question.units.label_tag }} {{ question.units }} {{ question.units.help_text }}</p>
+    <p>{{ question.pay_basis.errors }}{{ question.pay_basis.label_tag }} {{ question.pay_basis }}</p>
+    <p>{{ question.choices.errors }}{{ question.choices.label_tag }} {{ question.choices }}</p>
+    <p>{{ question.parent.errors }}{{ question.parent.label_tag }} {{ question.parent }}</p>
+    <p>{{ question.when.errors }}{{ question.when.label_tag }} {{ question.when }}</p>
+  </details>
+  {% if question.initial.previous %}
+    <p><strong>Previously reviewed:</strong> {{ question.initial.previous.wording }} — {{ question.initial.previous.answer }}</p>
+  {% endif %}
+  {% if question.suggestion %}
+    <aside class="review-card" data-saved-question="{{ question.suggestion.question }}">
+      <strong>Saved technical answer · {{ question.suggestion.confirmed|date:"j M Y" }}</strong>
+      <p class="review-prose">{{ question.suggestion.answer }}</p>
+      <button type="button" class="button use-saved-answer">Use saved answer</button>
+    </aside>
+  {% endif %}
+  <p>{{ question.answer.errors }}{{ question.answer.label_tag }} {{ question.answer }}
+    <small class="answer-count">{% if question.limit.value %}{{ question.answer.value|length }} / {{ question.limit.value }} characters{% endif %}</small>
+  </p>
+  <div class="review-actions">
+    <label>{{ question.approved }} {{ question.approved.label }}</label>
+    <label>{{ question.DELETE }} Remove on save</label>
+  </div>
+  <p>{{ question.reuse.errors }}{{ question.reuse.label_tag }} {{ question.reuse }}</p>
+</details>

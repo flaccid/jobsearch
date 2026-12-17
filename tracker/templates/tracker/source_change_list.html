@@ -1,0 +1,21 @@
+{% extends "admin/change_list.html" %}
+{% block search %}
+{% include "tracker/reminders.html" %}
+{% if cl.queues %}
+<nav class="opportunity-queues" aria-label="Opportunity queues">
+  <a href="{% url 'ranked_jobs' %}">Ranked matches</a>
+  {% for queue in cl.queues %}
+    <a href="{{ queue.url }}"{% if queue.selected %} aria-current="page"{% endif %}>
+      {{ queue.label }} <span>{{ queue.count }}</span>
+    </a>
+  {% endfor %}
+</nav>
+{% endif %}
+{{ block.super }}
+{% endblock %}
+{% block object-tools-items %}
+{% if opts.model_name == 'opportunity' and perms.tracker.add_opportunity and perms.tracker.view_opportunity %}
+<li><a href="{% url 'qualify' %}">Qualify</a></li>
+{% endif %}
+{{ block.super }}
+{% endblock %}

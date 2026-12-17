@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Jobsearch · Prefill</title>
+<style>
+  body { width: 360px; margin: 18px; font: 14px/1.5 system-ui; overflow-wrap: anywhere; }
+  button { padding: 7px 12px; margin: 6px 0; }
+  pre { white-space: pre-wrap; font: inherit; }
+  #status { font-weight: 600; }
+</style>
+<h2>Review and prefill</h2>
+<pre id="checklist"></pre>
+<p id="status" role="status"></p>
+<pre id="summary"></pre>
+<button id="compare" hidden>Compare this page with the saved job</button>
+<pre id="observed"></pre>
+<button id="experience" hidden>Export My Experience</button>
+<p id="bank" hidden><label><input type="checkbox" id="include"> Include confirmed contact and screening answers for review</label></p>
+<button id="dashboard" hidden>Check My Greenhouse</button>
+<button id="return" hidden>Review in Jobsearch</button>
+<button id="stage" hidden>Stage saved packet &amp; open form</button>
+<button id="existing" hidden>Stage for an already open form</button>
+<section id="review" hidden>
+  <p id="verify-job" hidden><label><input id="checked-job" type="checkbox"> I checked the employer, role and posting on this page against the saved job.</label></p>
+  <button id="resume" hidden>Upload CV first</button>
+  <pre id="fields"></pre>
+  <p>Autosave timing is unverified. Review the result and submit yourself.</p>
+  <button id="all" hidden></button>
+  <button id="fill">Fill listed fields</button>
+  <pre id="answers"></pre>
+  <button id="choices" hidden>Apply these screening answers (may autosave)</button>
+</section>
+<button id="refresh" hidden>Recheck empty fields</button>
+<button id="clear" hidden>Clear staged packet</button>
+<script src="adapter.js"></script>
+<script src="letter.js"></script>
+<script src="signals.js"></script>
+<script src="popup.js"></script>
+</html>

@@ -1,0 +1,64 @@
+{% extends "admin/change_form.html" %}
+{% load ad_text %}
+{% block extrastyle %}
+  {{ block.super }}
+  <style>.submit-row input.default { text-transform: none; }</style>
+{% endblock %}
+{% block submit_buttons_bottom %}
+  {% with show_save_and_add_another=False %}{{ block.super }}{% endwith %}
+{% endblock %}
+{% block field_sets %}
+{% if original %}
+<section class="module" aria-label="Job advertisement">
+  <h2>{{ original.title }} · {{ original.company|default:"Employer not provided" }}</h2>
+  <div style="padding: 1rem; max-width: 84ch; line-height: 1.6">
+    <p>{{ upstream_ad }}{% if application_label and original.application.submitted %} · <a href="{% url 'archived_ad' original.pk %}" target="_blank" rel="noopener"><strong>Saved job ad ↗</strong></a>{% endif %}{% if original.location %} · {{ original.location }}{% endif %} · <a href="#opportunity-fields">Jump to review fields</a></p>
+    {% include "tracker/related_jobs.html" %}
+    {% if application_label %}
+      <p><a class="button" href="{% url 'application' original.pk %}">{{ application_label }}</a></p>
+      {% if original.application.submitted and original.follow_up %}
+        <p>Follow-up: {{ original.follow_up }} · <a href="{% url 'application' original.pk %}#tracking">Update reminder</a></p>
+      {% endif %}
+    {% endif %}
+    {% if match_summary %}<details{% if match_summary.checks and original.stage == "remote_check" %} open{% endif %}>
+      <summary>Why this matches{% if match_summary.checks %} · {{ match_summary.checks|length }} to check{% endif %}</summary>
+      {% if match_summary.checks %}
+        <strong>Eligibility to confirm</strong>
+        <ul>{% for label, reason in match_summary.checks %}<li>{{ label }}: {{ reason }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if match_summary.evidence %}
+        <strong>Eligibility evidence from the saved ad</strong>
+        <ul>{% for label, quote in match_summary.evidence %}<li>{{ label }}: {{ quote }}</li>{% endfor %}</ul>
+      {% endif %}
+      <strong>Role preferences</strong>
+      <ul>{% for label, quote in match_summary.preferences %}<li>{{ label }}: {{ quote }}</li>{% endfor %}</ul>
+    </details>{% endif %}
+    <div><strong>Where this job came from</strong>
+      <ul>{% for source in original.listings.all %}
+        <li>{{ source.source_label }} · posting ID {{ source.external_id }} · last seen {{ source.last_seen|date:"Y-m-d H:i T" }}
+          {% if source.expires_at %} · Source deadline {{ source.expires_at|date:"Y-m-d H:i T" }}{% endif %}
+          {% if source.feed_url %}· <a href="{{ source.feed_url }}" target="_blank" rel="noopener noreferrer">View public board feed (JSON)</a>{% endif %}
+        </li>
+      {% empty %}<li>Manual entry</li>{% endfor %}</ul>
+    </div>
+    {% if original.expired %}<p>The source deadline has passed. Your review stage and application history are preserved.</p>
+    {% elif original.description %}{{ original.description|ad_text|linebreaks }}{% else %}
+      <p>No description captured yet.</p>
+    {% endif %}
+    {% if captures %}
+    <details><summary>Saved ad snapshots ({{ captures|length }})</summary>
+      {% for revision in captures %}
+      <details>
+        <summary>{{ revision.captured|date:"Y-m-d H:i T" }} · {{ revision.listing.source_label }} · {{ revision.snapshot.title }}</summary>
+        <p>{{ revision.snapshot.company }} · {{ revision.snapshot.location }}</p>
+        {% if revision.snapshot.url %}<p>{{ revision.snapshot.url|urlize }}</p>{% endif %}
+        {{ revision.snapshot.description|ad_text|default:"No description in this capture."|linebreaks }}
+      </details>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+<div id="opportunity-fields">{{ block.super }}</div>
+{% endblock %}

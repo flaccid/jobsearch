@@ -1,0 +1,38 @@
+{% extends "admin/base_site.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+{% if form %}
+  {% include "tracker/materials_home.html" %}
+{% else %}
+<div class="materials">
+  <h1>{{ title }}</h1>
+  <p><a href="{% url 'materials' %}">← All materials</a> · {{ release.full_name }} · <code>{{ release.source_commit }}</code></p>
+  <section class="overview-panel packet">
+    <p><a target="_blank" rel="noopener" href="{% url 'preview_document' release.pk 'resume' %}">Preview résumé ↗</a>
+      · <a target="_blank" rel="noopener" href="{% url 'preview_document' release.pk 'cv' %}">Preview CV ↗</a></p>
+    <details><summary>SHA-256 checksums</summary>{% for key, hash in release.checksums.items %}<p>{{ key }}: {{ hash }}</p>{% endfor %}</details>
+    {% for error in errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+    <form method="post">{% csrf_token %}
+      {% if not release.approved %}<p>Check both PDFs, edit suggested wording and deselect any examples you don't want used. Include the employer or project in the sentence where useful.</p>{% endif %}
+      {% for row in rows %}
+        {% ifchanged row.source %}<h2>{{ row.source }}</h2>{% endifchanged %}
+        <div class="career-example">
+        <p>{{ row.kind }} · {{ row.document }} line {{ row.line }}: {{ row.fact }}</p>
+        {% if release.approved %}
+          <p><strong>{{ row.keywords }}</strong> · {{ row.text }}</p>
+        {% else %}
+          <label><input type="checkbox" name="include" value="{{ row.key }}" {% if row.include %}checked{% endif %}> Include</label>
+          <label>Keywords <input type="text" name="tags-{{ row.key }}" value="{{ row.keywords }}" maxlength="300"></label>
+          <label>Letter wording <textarea name="text-{{ row.key }}" rows="2" maxlength="1000">{{ row.text }}</textarea></label>
+        {% endif %}
+        </div>
+      {% empty %}{{ release.examples|linebreaks }}{% endfor %}
+      {% if not release.approved %}
+        <button class="button" name="action" value="approve">Approve selected examples and PDFs</button>
+        <button name="action" value="discard">Discard preview</button>
+      {% endif %}
+    </form>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block responsive %}
+{{ block.super }}
+{% include "tracker/app_head.html" %}
+<link rel="stylesheet" href="{% static 'tracker/workbench.css' %}">
+{% if management_page %}
+<link rel="stylesheet" href="{% static 'tracker/management.css' %}">
+{% endif %}
+{% endblock %}
+{% block pretitle %}
+{% if management_page and not is_popup and show_management and request.resolver_match.view_name != 'admin:management' %}
+  <a class="admin-back" href="{% url 'admin:management' %}">← Admin</a>
+{% endif %}
+{% endblock %}
+{% block content_title %}
+  {% if management_page and cl and not is_popup %}
+    <h1>{{ opts.verbose_name_plural|capfirst }}</h1>
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block footer %}{% include "tracker/photo_credit.html" %}{% endblock %}
+{% block usertools %}
+{% if has_permission %}
+<nav id="user-tools" aria-label="Main navigation">
+  {% if perms.tracker.view_opportunity %}<a href="{% url 'admin:tracker_opportunity_changelist' %}"{% if active_section == 'opportunities' %} aria-current="location"{% endif %}>Opportunities</a>{% endif %}
+  {% if perms.tracker.change_opportunity %}
+    <a href="{% url 'rehearsal' %}"{% if active_section == 'rehearsal' %} aria-current="location"{% endif %}>Rehearse</a>
+    <a href="{% url 'materials' %}"{% if active_section == 'materials' %} aria-current="location"{% endif %}>Materials</a>
+  {% endif %}
+  {% if show_management %}<a href="{% url 'admin:management' %}"{% if active_section == 'admin' %} aria-current="location"{% endif %}>Admin</a>{% endif %}
+  <details id="account-menu">
+    <summary aria-label="Account menu" title="Account menu">
+      {% with photo=user.googleidentity.avatar_url %}
+        {% if photo %}<img src="{{ photo }}" alt="">{% else %}{{ user.first_name|default:user.get_username|first|upper }}{{ user.last_name|first|upper }}{% endif %}
+      {% endwith %}
+    </summary>
+    <div class="account-panel">
+      <strong>{{ user.get_full_name|default:user.get_username }}</strong>
+      {% if perms.tracker.change_opportunity %}<a href="{% url 'contacts' %}">Preferences</a>{% endif %}
+      <button id="install-app" type="button" hidden>Install JobSearch</button>
+      {% if user.has_usable_password and not google_only %}<a href="{% url 'admin:password_change' %}">Change password</a>{% endif %}
+      {% include "admin/color_theme_toggle.html" %}
+      <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}<button type="submit">Log out</button>
+      </form>
+    </div>
+  </details>
+</nav>
+<script src="{% static 'tracker/account_menu.js' %}" defer></script>
+{% endif %}
+{% endblock %}

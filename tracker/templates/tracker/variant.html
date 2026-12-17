@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="packet review">
+  <p><a href="{% url 'application' draft.job_id %}">← Return without changing the packet</a></p>
+  <p><a href="{% url 'preview_document' draft.release_id 'resume' %}" target="_blank" rel="noopener">Master PDF ↗</a>
+    · <a href="{% url 'preview_variant' draft.job_id variant.pk %}" target="_blank" rel="noopener">Tailored PDF ↗</a></p>
+  <p>− removed · + added. Text extraction can miss images and formatting. Check both PDFs before approving.</p>
+  <pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ diff|default:"No extracted text differences." }}</pre>
+  <form method="post" action="{% url 'tailor' draft.job_id %}">
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ draft.version }}">
+    <input type="hidden" name="checksum" value="{{ variant.sha256 }}">
+    <input type="hidden" name="review_key" value="{{ review_key }}">
+    <p><label><input type="checkbox" name="reviewed" required> I reviewed the changes and the tailored PDF for this application.</label></p>
+    <button class="button" name="action" value="approve">Use tailored résumé for this job</button>
+    <button name="action" value="discard" formnovalidate>Discard this upload</button>
+  </form>
+</div>
+{% endblock %}

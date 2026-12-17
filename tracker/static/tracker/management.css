@@ -1,0 +1,105 @@
+/* Admin dashboard, source reports and managed Django models. */
+#content { max-width: 70rem; width: auto; margin: .75rem auto 3rem; }
+body.change-list #content { max-width: 90rem; }
+#content h1 { margin: 0 0 .6rem; font-size: 1.75rem; color: var(--body-fg); }
+.admin-back { display: inline-block; margin-bottom: 1rem; font-weight: 550; }
+.admin-intro { margin: 0 0 1.5rem; font-size: .95rem; color: var(--body-quiet-color); line-height: 1.6; }
+.admin-metrics {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .8rem; margin-bottom: 1.25rem;
+}
+.admin-metrics a {
+    background: var(--surface); border: 1px solid var(--border-color); border-radius: .85rem;
+    padding: 1.1rem 1.25rem; font-size: .85rem; font-weight: 550; color: var(--body-quiet-color);
+}
+.admin-metrics a:hover { border-color: var(--link-fg); }
+.admin-metrics strong {
+    display: block; margin-top: .4rem; font-size: 1.75rem; font-weight: 650;
+    color: var(--link-fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.admin-latest strong { font-size: 1rem; margin-bottom: .25rem; }
+.admin-latest span { font-weight: 400; font-size: .8rem; }
+.admin-error { color: var(--error-fg); }
+.admin-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 1.25rem;
+}
+.admin-grid h2 { justify-content: flex-start; }
+.admin-grid svg {
+    width: 1.25rem; height: 1.25rem; padding: .55rem; border-radius: .65rem;
+    stroke: var(--link-fg); fill: none; stroke-width: 1.8; stroke-linecap: round; background: var(--selected-row);
+}
+.admin-grid section > a, .admin-google {
+    display: block; position: relative; padding: 1rem 1.5rem 1rem 0; line-height: 1.5;
+    border-top: 1px solid var(--hairline-color); font-size: .85rem; color: var(--body-quiet-color);
+}
+.admin-grid section > a::after {
+    content: "›"; position: absolute; right: .25rem; top: 50%; transform: translateY(-50%);
+    font-size: 1.4rem; color: var(--link-fg);
+}
+.admin-grid section > a:hover { background: var(--body-bg); }
+.admin-grid strong { font-weight: 600; font-size: .95rem; }
+.admin-grid a strong { display: block; color: var(--link-fg); margin-bottom: .15rem; }
+.admin-grid p { margin: .25rem 0; color: var(--body-quiet-color); line-height: 1.5; }
+.admin-google strong { color: var(--body-fg); margin-right: .5rem; }
+.admin-google button { margin-top: .5rem; }
+.admin-brand {
+    grid-column: 1 / -1; display: grid; gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); align-items: center;
+}
+.admin-brand h2 { margin-bottom: .5rem; }
+.admin-brand label, .admin-date label { font-weight: 550; }
+.admin-brand form div, .admin-date, .admin-counts {
+    display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: .45rem;
+}
+.admin-brand input, .admin-date select {
+    background-color: var(--body-bg); border-radius: .5rem; margin: 0; padding: .6rem .75rem;
+    min-height: 2.75rem; height: auto; font: inherit; box-sizing: border-box;
+}
+.admin-brand input { flex: 1 1 12rem; min-width: 0; }
+.admin-report { margin: 1rem 0; overflow-wrap: anywhere; }
+.admin-report :is(p, li) { line-height: 1.6; font-size: .9rem; }
+.admin-report details { padding: .85rem 0; border-top: 1px solid var(--hairline-color); }
+.admin-report summary { cursor: pointer; color: var(--link-fg); font-weight: 550; }
+.admin-scroll { overflow-x: auto; }
+.admin-scroll table { width: 100%; }
+.admin-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: .5rem 2rem; padding: 0; }
+.admin-examples li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.admin-examples span { flex: none; font-size: .8rem; }
+.admin-counts { margin-bottom: 1rem; }
+.admin-counts span, .field-results span { background: var(--darkened-bg); padding: .4rem .7rem; border-radius: .45rem; }
+.admin-counts strong, .field-results strong { color: var(--link-fg); margin-left: .3rem; }
+.field-results span { display: inline-block; margin: .15rem 0; padding: .25rem .5rem; }
+
+/* Keep Django's controls and responsive behaviour inside the shared surfaces. */
+#changelist, #changelist-filter, #content fieldset.module, #content .submit-row {
+    border: 1px solid var(--hairline-color); border-radius: .8rem; background: var(--surface);
+}
+#changelist { padding: 1rem; }
+#changelist .changelist-form-container { min-width: 0; }
+#changelist #toolbar { padding: .8rem; background: var(--body-bg); border-radius: .55rem; }
+#changelist #toolbar form #searchbar { max-width: 100%; border-radius: .4rem; padding: .55rem; }
+#changelist #toolbar input[type=submit], #changelist .actions button {
+    padding: .55rem .9rem; border-radius: .45rem; border: 1px solid var(--border-color);
+    background: var(--surface); color: var(--link-fg); font-weight: 580; cursor: pointer;
+}
+#changelist .actions select { height: auto; padding: .45rem; border-radius: .45rem; }
+#changelist-filter h2, #content fieldset.module h2 { border-radius: .8rem .8rem 0 0; }
+#changelist-filter h2 { background: var(--selected-row); color: var(--link-fg); }
+#content table :is(th, td) { padding: .75rem; line-height: 1.5; }
+#content table thead th { background: var(--darkened-bg); letter-spacing: .025em; }
+#content #result_list tbody tr:hover { background: var(--selected-row); }
+#result_list :is(.field-error, .field-results, .field-reason) { min-width: 12rem; overflow-wrap: anywhere; }
+#content .object-tools a { border-radius: .5rem; padding: .6rem 1rem; font-weight: 550; letter-spacing: normal; text-transform: none; }
+#content .object-tools .addlink { background-color: var(--button-bg); color: white; padding-right: 1.8rem; }
+#content fieldset.module { margin-bottom: 1.25rem; }
+#content .form-row { padding: 1rem; }
+#content .form-row :is(input[type=text], input[type=email], input[type=password], textarea) {
+    box-sizing: border-box; max-width: 100%; padding: .6rem; border-radius: .5rem; background: var(--body-bg);
+}
+#content .readonly { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+    #changelist { padding: .5rem; }
+    .admin-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-metrics a { padding: .85rem; }
+    .admin-brand button { width: 100%; }
+}

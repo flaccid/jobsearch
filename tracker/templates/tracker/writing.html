@@ -1,0 +1,23 @@
+{% extends "tracker/preferences.html" %}
+{% block preference_form %}
+  {% if not saved %}<p><strong>Suggested starting point.</strong> Edit or clear these examples before saving. They are not active yet.</p>{% endif %}
+  <p>When you opt in to a model with your approved documents, your saved preferences are included in the prompt.
+    Leave out contact details and confidential information. Fictional materials use the standard style.</p>
+  <form method="post" class="preference-card">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <section>
+        <header>
+          <h2><label for="{{ field.id_for_label }}">{{ field.label }}</label></h2>
+          <p id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
+        </header>
+        <div>{{ field.errors }}{{ field }}</div>
+      </section>
+    {% endfor %}
+    <footer>
+      <span>JobSearch adds the greeting and your name after drafting a full letter.</span>
+      <button class="button" type="submit">Save preferences</button>
+    </footer>
+  </form>
+{% endblock %}

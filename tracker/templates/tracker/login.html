@@ -1,0 +1,31 @@
+{% extends "tracker/auth_base.html" %}
+{% block content %}
+  <h1>Sign in</h1>
+  {% if google_enabled %}
+    <form method="post" action="{% url 'google_start' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="auth-action google-signin">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+          <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.75 3.27-8.09Z"/>
+          <path fill="#34a853" d="M12 23c3 0 5.52-1 7.36-2.7l-3.64-2.72c-1 .67-2.26 1.06-3.72 1.06-2.89 0-5.34-1.95-6.22-4.58H2.1v2.84A11 11 0 0 0 12 23Z"/>
+          <path fill="#fbbc05" d="M5.78 14.06a6.7 6.7 0 0 1 0-4.12V7.1H2.1a11 11 0 0 0 0 9.8Z"/>
+          <path fill="#ea4335" d="M12 5.36c1.64 0 3.1.57 4.26 1.67l3.16-3.16A10.6 10.6 0 0 0 12 1a11 11 0 0 0-9.9 6.1l3.68 2.84C6.66 7.31 9.11 5.36 12 5.36Z"/>
+        </svg>
+        Sign in with Google
+      </button>
+    </form>
+  {% endif %}
+  {% if not google_only %}
+    {% if google_enabled %}<div class="auth-divider">or</div>{% endif %}
+    <form action="{% url 'admin:login' %}" method="post" id="login-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        {{ field.label_tag }}{{ field.errors }}{{ field }}
+      {% endfor %}
+      <button type="submit" class="button auth-action">Sign in with password</button>
+    </form>
+  {% endif %}
+{% endblock %}

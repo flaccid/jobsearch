@@ -1,0 +1,45 @@
+name: Release checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JOB_SEARCH_DATA: ${{ github.workspace }}/.test-data
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install test dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y age rclone
+      - name: Django, Chromium rehearsal and extension checks
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          for script in tracker/{apply_extension,browser_capture,static/tracker}/*.js; do node --check "$script"; done
+          JOBSEARCH_BROWSER_TEST=1 python manage.py test --verbosity 1
+          python -m unittest discover -s tests
+          CHROME_PATH=$(node -p "require('playwright').chromium.executablePath()") node tests/popup.cjs
+      - name: Build and verify this revision
+        run: bash scripts/check-image.sh
+      - name: Check the isolated backup uploader
+        run: |
+          docker build -f Dockerfile.offsite -t jobsearch-offsite:check .
+          docker run --rm --network none --read-only --tmpfs /tmp --entrypoint sh jobsearch-offsite:check -ec '
+            age --version
+            rclone version
+            python -m tracker.offsite upload --help
+          '

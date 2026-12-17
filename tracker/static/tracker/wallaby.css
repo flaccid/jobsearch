@@ -1,0 +1,21 @@
+@media screen {
+    body::before {
+        content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        background: linear-gradient(#0009, transparent 16rem), url("wallaby.webp") 91% 18% / cover no-repeat;
+        opacity: .33;
+    }
+    .change-list::before { opacity: .65; }
+    .model-opportunity.change-list::before { filter: brightness(.32); opacity: .9; }
+    .overview-home::before, .auth-page::before, .document-preview::before { opacity: .92; }
+    .document-preview main { background: white; }
+    .document-preview aside { background: #edf6f5; }
+    .photo-credit {
+        display: block; width: fit-content; margin: 1rem auto; padding: .45rem .7rem;
+        background: var(--surface, white); border-radius: .5rem;
+        font: .72rem/1.5 system-ui, sans-serif; color: var(--body-fg, #252525);
+    }
+    .photo-credit a { color: var(--link-fg, #096b62); }
+}
+@media print {
+    .photo-credit { display: none; }
+}

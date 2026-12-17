@@ -1,0 +1,29 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="overview">
+  <section class="overview-panel">
+    <h2>{{ page.paginator.count }} match{{ page.paginator.count|pluralize:"es" }} <a href="{% url 'admin:tracker_opportunity_changelist' %}?stage__exact=all">All opportunities →</a></h2>
+    <p>Inbox and earmarked jobs without an application. Your priority comes first. Within each priority, jobs with fewer unresolved eligibility checks come first, then hands-on duties, matches to your approved career tags (up to five), disclosed pay and recent sightings.</p>
+    <p>Pay is shown as advertised. Different currencies, rates and packages are not compared.</p>
+  </section>
+  {% for row in page %}
+    <section class="overview-panel">
+      <h2><a href="{% url 'admin:tracker_opportunity_change' row.job.pk %}">{{ row.job.title }}</a> {{ row.job.company }}</h2>
+      {% if row.job.himalayas_url|slice:":8" == "https://" %}<a href="{{ row.job.himalayas_url }}" rel="noreferrer">Himalayas ↗</a>{% endif %}
+      <p>Priority {{ row.job.priority }} · {{ row.job.get_stage_display }} · {{ row.job.location|default:"Location not listed" }} · Last seen {{ row.seen|date:"j M Y" }}</p>
+      <p><strong>Role fit:</strong> {{ row.duty|default:"Title match only" }}{% if row.tags %} · {{ row.tags|join:", " }}{% endif %}</p>
+      {% if row.pay %}<p><strong>Advertised pay:</strong> {{ row.pay }}</p>{% endif %}
+      {% for label, reason in row.checks %}<p><strong>{{ label }}:</strong> {{ reason }}</p>{% endfor %}
+    </section>
+  {% empty %}
+    <p>No matching jobs to rank. Check the review queues for opportunities with unclear terms.</p>
+  {% endfor %}
+  {% if page.has_other_pages %}
+    <nav aria-label="Ranked matches">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+      Page {{ page.number }} of {{ page.paginator.num_pages }}
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next →</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

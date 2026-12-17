@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="preferences">
+  <h1>Preferences</h1>
+  <nav aria-label="Preferences">
+    <a href="{% url 'contacts' %}"{% if request.resolver_match.url_name == 'contacts' %} aria-current="page"{% endif %}>Private answer bank</a>
+    <a href="{% url 'writing_preferences' %}"{% if request.resolver_match.url_name == 'writing_preferences' %} aria-current="page"{% endif %}>Writing preferences</a>
+  </nav>
+  {% block preference_form %}{% endblock %}
+</div>
+{% endblock %}

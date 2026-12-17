@@ -1,0 +1,94 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="packet review rehearsal">
+  <h1>{{ title }}</h1>
+  <p>Try a draft and practise filling in a form for a fictional job. Nothing goes to an employer. Reload to reset.</p>
+  <section class="overview-panel practice-setup">
+    <div>
+      <h2>{{ ad.title }} <span class="material-status">Practice only</span></h2>
+      <strong>{{ ad.company }}</strong>
+      <p>{{ ad.description }}</p>
+    </div>
+    <div>
+      <h3>{% if release.pk %}Approved materials{% else %}Sample materials{% endif %}</h3>
+      <p>{{ release.full_name }} · {% if release.pk %}PDF attachments{% else %}Text attachments{% endif %}</p>
+      {% if release.pk %}
+        <a href="{% url 'rehearsal' %}">Switch to sample materials</a>
+      {% elif active %}
+        <a href="?release={{ active }}">Use my approved materials →</a>
+      {% else %}
+        <a href="{% url 'materials' %}">Set up my materials →</a>
+      {% endif %}
+    </div>
+  </section>
+  <div class="practice-workspace">
+  <section class="overview-panel">
+  <h2><span class="practice-step">1</span> Review your draft</h2>
+  {% include "tracker/packet_review.html" %}
+  {% if interview_format %}
+    <p>Preferred interview format: <strong>{{ interview_format }}</strong> ·
+      <a href="{% url 'contacts' %}" target="_blank" rel="noopener">Answer bank ↗</a></p>
+    <input type="hidden" id="practice-interview" value="{{ interview_format }}">
+  {% endif %}
+  </section>
+  <section class="overview-panel practice-tools">
+  <h2><span class="practice-step">2</span> Tailor your answers</h2>
+  <p>Try answering the Terraform and AWS question. Edit the draft yourself or review a suggestion before using it.</p>
+  <details id="practice-source">
+    <summary>Edit draft and attachment</summary>
+    <p><label>Full name <input type="text" id="practice-name" value="{{ release.full_name }}"></label></p>
+    <label>Cover letter <textarea id="id_letter" rows="9">{{ letter }}</textarea></label>
+    <label>Screening response: Describe your experience with Terraform and AWS.
+      <textarea id="id_answers" rows="4"></textarea>
+    </label>
+    <p><label>Attachment
+      <select id="practice-document">
+        <option value="resume" {% if release.pk %}data-file="{% url 'preview_document' release.pk 'resume' %}"{% endif %}>Résumé</option>
+        <option value="cv" {% if release.pk %}data-file="{% url 'preview_document' release.pk 'cv' %}"{% endif %}>CV</option>
+      </select></label>
+      {% if not release.pk %} · Sample text attachment{% endif %}
+    </p>
+  </details>
+  {% include "tracker/suggestions.html" %}
+  <details><summary>Matching career examples</summary>
+    {% if release.pk %}<p>Source: <code title="{{ release.source_commit }}">{{ release.source_commit|slice:":12" }}</code></p>{% endif %}
+    {% for fact in examples %}<p>{% if fact.source %}<strong>{{ fact.source }}</strong><br>{% endif %}{{ fact.sentence }}</p>{% empty %}<p>No matching examples.</p>{% endfor %}
+  </details>
+  </section>
+  </div>
+  <details id="practice-form" class="overview-panel">
+  <summary><span class="practice-step">3</span> Practise the employer form</summary>
+  <p>Inspect the form to see what will be filled. Check the matches, then prefill and complete the remaining fields yourself.</p>
+  <button type="button" class="button" id="inspect">Inspect form</button>
+  <ul id="mapping" aria-live="polite"></ul>
+  <button type="button" class="button" id="prefill" disabled>Prefill practice form</button>
+  <fieldset id="practice-portal">
+    <legend>Fictional application · required fields marked *</legend>
+    <p><label>Full name * <input type="text" autocomplete="off" required></label></p>
+    <label>Cover letter <textarea maxlength="1800" rows="5"></textarea></label>
+    <label>Describe your experience with Terraform and AWS. *
+      <textarea maxlength="1000" required rows="4"></textarea>
+    </label>
+    <p><label>Résumé or CV * <input type="file" required accept="{% if release.pk %}.pdf{% else %}.txt{% endif %}"></label></p>
+    <p><label>Preferred interview format *
+      <select required id="interview-format">
+        <option value="">Choose…</option><option>Video</option><option>Phone</option><option>Other</option>
+      </select>
+    </label></p>
+    <p hidden id="additional"><label>Other format * <input type="text" disabled required></label></p>
+    <p><label><input type="checkbox" required> I reviewed the practice answers and attachment. *</label></p>
+  </fieldset>
+  <h2>Check the simulated receipt</h2>
+  <p>Test a normal submission or practise checking the receipt when the employer site doesn’t respond.</p>
+  <p><label><input id="timeout" type="checkbox"> Simulate a lost response after submission</label></p>
+  <button type="button" class="button" id="simulate">Simulate submission</button>
+  <button type="button" class="button" id="verify" hidden>Check simulated receipt</button>
+  <p id="practice-status" role="status"></p>
+  </details>
+  <p class="practice-extra">No extension needed for practice. For supported employer sites,
+    <a href="{% url 'application_extension' %}">download the experimental prefill extension</a>.</p>
+</div>
+<script defer src="{% static 'tracker/rehearsal.js' %}"></script>
+{% endblock %}

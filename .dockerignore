@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!requirements.txt
+!manage.py
+!tracker/
+!tracker/**
+**/__pycache__/
+**/*.pyc

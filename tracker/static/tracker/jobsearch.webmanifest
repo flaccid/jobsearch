@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "JobSearch",
+  "short_name": "JobSearch",
+  "description": "Track job opportunities, applications and follow-ups.",
+  "lang": "en-AU",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#096b62",
+  "background_color": "#f9fafb",
+  "icons": [
+    {"src": "jobsearch-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "jobsearch-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "jobsearch-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

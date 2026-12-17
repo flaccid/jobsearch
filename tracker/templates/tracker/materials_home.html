@@ -1,0 +1,65 @@
+<div class="materials">
+  <h1>Application materials</h1>
+  <p>Choose the résumé, CV and examples from your work history that JobSearch uses to draft applications.</p>
+
+  {% if current %}
+  <section class="overview-panel">
+    <h2>Current materials <span class="material-status">Approved</span></h2>
+    <p>{{ current.full_name }} · Added {{ current.created|date:"j M Y" }} ·
+      <code title="{{ current.source_commit }}">{{ current.source_commit|slice:":12" }}</code></p>
+    <div class="material-links">
+      <a href="{% url 'preview_document' current.pk 'resume' %}" target="_blank" rel="noopener">
+        <strong>Résumé <span aria-hidden="true">↗</span></strong>Preview PDF
+      </a>
+      <a href="{% url 'preview_document' current.pk 'cv' %}" target="_blank" rel="noopener">
+        <strong>CV <span aria-hidden="true">↗</span></strong>Preview PDF
+      </a>
+      <a href="{% url 'review_release' current.pk %}">
+        <strong>Career examples <span aria-hidden="true">→</span></strong>
+        {% with count=current.examples.splitlines|length %}View {{ count }} approved example{{ count|pluralize }}{% endwith %}
+      </a>
+    </div>
+    <a href="{% url 'rehearsal' %}?release={{ current.pk }}">Rehearse with these materials →</a>
+    <p>Try a fictional vacancy without sending anything to an employer.</p>
+  </section>
+  {% endif %}
+
+  {% if pending %}
+  <section class="overview-panel">
+    <h2>Waiting for review</h2>
+    <p>Check both PDFs and choose the examples to keep. These versions aren’t used in drafts yet.</p>
+    {% for item in pending %}
+      <div class="material-row">
+        <span>{{ item.full_name }} · {{ item.created|date:"j M Y" }} · <code title="{{ item.source_commit }}">{{ item.source_commit|slice:":12" }}</code></span>
+        <a href="{% url 'review_release' item.pk %}">Continue review →</a>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="overview-panel">
+    <h2>{% if current or pending %}Import a new version{% else %}Set up your materials{% endif %}</h2>
+    <p>Upload a ZIP built from your <code>resume-cv</code> repository. You’ll preview both PDFs and edit the suggested examples before approval.</p>
+    <details{% if not current and not pending %} open{% endif %}>
+      <summary>How to create the ZIP</summary>
+      <ol>
+        <li>Review and commit your résumé and CV changes in <code>resume-cv</code>. Copy that commit’s Git hash.</li>
+        <li>From the <code>job-search</code> directory on your workstation, run this command with your hash in place of <code>HASH</code>. You’ll need Pandoc and LaTeX.
+          <pre><code>.venv/bin/python manage.py pack_career --repo ../resume-cv --commit HASH</code></pre>
+        </li>
+        <li>Choose the ZIP at the path printed by the command. Keep this file private.</li>
+      </ol>
+    </details>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <label for="{{ form.bundle.id_for_label }}">Materials ZIP · up to 12 MB</label>
+      {{ form.bundle.errors }}
+      <div class="material-row">
+        {{ form.bundle }}
+        <button class="button" type="submit">Import for review</button>
+      </div>
+    </form>
+    <p>Only approved versions are used for new drafts. Existing applications keep their original materials.</p>
+  </section>
+</div>

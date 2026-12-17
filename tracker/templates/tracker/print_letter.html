@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8">
+{% include "tracker/app_head.html" %}
+<title>Cover letter — {{ draft.snapshot.company }} — {{ draft.snapshot.title }}</title>
+<style>
+  @page { size: A4; margin: 23mm; }
+  body { margin: 2rem auto; padding: 0 1rem; max-width: 72ch; color: #172c40; font: 11pt/1.55 sans-serif; }
+  main { white-space: pre-wrap; overflow-wrap: anywhere; }
+  aside { background: #edf6f5; padding: 1rem; margin-bottom: 2rem; }
+  @media screen { main { padding: 2rem; } }
+  @media print { aside { display: none; } body { margin: 0; padding: 0; max-width: none; } }
+</style>
+<body class="document-preview">
+<aside>
+  <button type="button" onclick="window.print()">Print / Save as PDF</button>
+  Choose Save as PDF and turn off browser headers and footers.
+</aside>
+<main>{{ draft.letter }}</main>
+{% include "tracker/photo_credit.html" %}
+</body>
+</html>

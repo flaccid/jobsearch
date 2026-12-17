@@ -1,0 +1,37 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p class="admin-intro">These are the current search rules. JobSpy looks back {{ lookback }} days and requests up to {{ limit }} results per board across all searches.</p>
+<section class="overview-panel admin-report">
+<h2>Scheduled searches</h2>
+<p>Searches can overlap. Check the original ad to confirm the role is still open.</p>
+<div class="admin-scroll" role="region" aria-label="Scheduled searches" tabindex="0">
+<table>
+  <thead><tr><th>Board</th><th>Search keywords</th><th>Location</th><th>Remote criterion</th><th>Results requested</th></tr></thead>
+  <tbody>{% for name, search in searches %}
+    <tr><th>{{ name }}</th><td>{{ search.search_term }}</td><td>{{ search.location }}</td>
+    <td>{% if search.is_remote %}Board’s remote filter{% else %}Keyword only; no remote filter{% endif %}</td>
+    <td>Up to {{ search.results_wanted }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+</section>
+<section class="overview-panel admin-report">
+<h2>Which results enter Opportunities?</h2>
+<details><summary>Additional feeds and employer boards</summary>
+{% if live %}<p>The daily refresh also checks monitored Greenhouse boards, Lever (Megaport and Envato), <a href="https://himalayas.app/">Himalayas</a> and <a href="https://www.adzuna.com.au/">Adzuna Australia</a>. These feeds check Australian eligibility, remote work and a posting within 60 days. Engineering titles can also qualify through relevant engineering duties. Permanent matches enter Inbox. Greenhouse matches with unclear tenure enter <a href="{% url 'admin:tracker_opportunity_changelist' %}?stage__exact=tenure_check">Check if permanent</a>; contract/temp postings are excluded. Suggested and paused employers are not monitored. <a href="{% url 'source_pilot' %}">Source refresh results</a>.</p>{% endif %}
+{% if not live %}<p>Additional feeds are in pilot mode. The comparison does not import opportunities.</p>{% endif %}
+</details>
+<p>JobSpy results need a recognised posting link and a relevant role. Engineering, architecture and technical leadership roles can qualify through hands-on infrastructure duties. These examples show the title filter before the duties check.</p>
+<ul class="admin-examples">{% for title, matches in examples %}<li>{{ title }} <span{% if matches %} class="material-status"{% endif %}>{% if matches %}Passes{% else %}Filtered out{% endif %}</span></li>{% endfor %}</ul>
+<details><summary>Exact title matching rule (regular expression)</summary><p><code>{{ pattern }}</code></p></details>
+<p>SRE, site reliability and support titles are excluded even when another keyword matches.</p>
+<p>MLOps titles and ML pipeline operations need separate evidence of infrastructure work, such as building GPU clusters or an inference platform.</p>
+<p>Consulting and client-facing roles are excluded based on the title and advertised duties. Hourly pay also rules out a posting, even if marked full-time.</p>
+<details><summary>Remote work, tenure and provider limits</summary>
+<p>Permanent matches enter Inbox. Full-time roles with unclear tenure enter Check if permanent. Explicit contract, temporary or mandatory office terms take precedence.</p>
+<p>Remote considered includes conditional offers, remote badges without supporting ad text, unclear Australian hiring eligibility and working hours that need confirmation. Open <strong>Why this matches</strong> on the opportunity to review the evidence. A LinkedIn search keyword alone is insufficient.</p>
+<p>SEEK requests each matching ad individually and skips ads with no description. LinkedIn uses search cards, so cards without sufficient detail can be skipped. After a rate limit, LinkedIn pauses for 24 hours and resumes scheduled searches with the next role family. Search Import runs by LinkedIn job ID to see the recorded outcome.</p>
+</details>
+{% if perms.tracker.view_importrun %}<p><a href="{% url 'admin:tracker_importrun_changelist' %}">View import counts and provider errors →</a></p>{% endif %}
+</section>
+{% endblock %}

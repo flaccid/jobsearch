@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "JobSearch - Qualifier",
+  "version": "1.0.6",
+  "description": "Send the visible LinkedIn job to your private JobSearch qualification preview.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": {"service_worker": "capture.js"},
+  "action": {"default_title": "Qualify this posting"},
+  "content_scripts": [{
+    "matches": ["http://127.0.0.1:8732/tracker/opportunity/qualify/*"],
+    "js": ["deliver.js"]
+  }]
+}

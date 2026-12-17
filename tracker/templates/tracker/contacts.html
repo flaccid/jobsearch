@@ -1,0 +1,96 @@
+{% extends "tracker/preferences.html" %}
+{% block preference_form %}
+<div class="privacy-note">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>
+  </svg>
+  <span>These answers stay out of AI prompts. You choose when to use them for prefill and review them in the extension.</span>
+</div>
+<form method="post" class="preference-card">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <section>
+    <header>
+      <h2>Your name</h2>
+      <p>Enter first and last names separately for forms that ask for both. We won’t guess from your full name.</p>
+    </header>
+    <div class="preference-grid">
+      <div>{{ form.full_name.as_field_group }}</div>
+      <div>{{ form.preferred_name.as_field_group }}</div>
+      <div>{{ form.first_name.as_field_group }}</div>
+      <div>{{ form.last_name.as_field_group }}</div>
+    </div>
+  </section>
+  <section>
+    <header>
+      <h2>Contact details</h2>
+      <p>Use the contact details and public profiles you want to share with employers.</p>
+    </header>
+    <div class="preference-grid">
+      <div>{{ form.email.as_field_group }}</div>
+      <div>{{ form.phone.as_field_group }}</div>
+      <div>{{ form.linkedin.as_field_group }}</div>
+      <div>{{ form.portfolio.as_field_group }}</div>
+      <div>{{ form.interview_format.as_field_group }}</div>
+    </div>
+  </section>
+  <section>
+    <header>
+      <h2 id="defaults">Application defaults</h2>
+      <p>Private reminders on editable drafts. These aren’t sent to the extension or added to your application.</p>
+    </header>
+    <div class="preference-grid">
+      <div style="grid-column: 1 / -1">{{ form.salary_policy.as_field_group }}</div>
+      <div>{{ form.availability.as_field_group }}</div>
+      <div>{{ form.go_level.as_field_group }}</div>
+      <div>{{ form.python_level.as_field_group }}</div>
+      <div>{{ form.javascript_level.as_field_group }}</div>
+    </div>
+  </section>
+  <section>
+    <header>
+      <h2>Screening questions</h2>
+      <p>Save technical answers only. Review pay, eligibility, declarations and personal questions manually.</p>
+    </header>
+    <div>{{ form.screening.as_field_group }}</div>
+  </section>
+  <footer>
+    <div>
+      {{ form.confirm.errors }}
+      <label class="confirm-answers">{{ form.confirm }} {{ form.confirm.label }}</label>
+    </div>
+    <button class="button" type="submit">Confirm and save</button>
+  </footer>
+</form>
+{% if saved_answers %}
+<section class="preference-card">
+  <h2>Remembered draft answers</h2>
+  <p>For matching technical questions only. These suggestions are not shared with browser prefill. Forgetting an answer keeps the original application intact.</p>
+  {% for saved in saved_answers %}
+    <details>
+      <summary>{{ saved.question }}</summary>
+      {{ saved.answer|linebreaks }}
+      <p>Confirmed {{ saved.confirmed|date:"j M Y, H:i T" }} ·
+        <a href="{% url 'application' saved.source.job_id %}">{{ saved.source.snapshot.company }} · {{ saved.source.snapshot.title }}</a>
+        · Version {{ saved.source_version }}</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="answer_id" value="{{ saved.pk }}">
+        <button name="action" value="forget">Forget this answer</button>
+      </form>
+    </details>
+  {% endfor %}
+</section>
+{% endif %}
+{% if confirmed or saved_answers %}
+<form method="post" class="bank-history">
+  {% csrf_token %}
+  {% if confirmed %}<span>Last confirmed {{ confirmed|date:"j M Y, H:i T" }}</span>{% endif %}
+  <details>
+    <summary>Delete answer bank</summary>
+    <p>This permanently removes all saved answers.</p>
+    <button name="action" value="delete">Delete my answer bank</button>
+  </details>
+</form>
+{% endif %}
+{% endblock %}

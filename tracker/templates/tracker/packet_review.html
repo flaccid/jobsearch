@@ -1,0 +1,46 @@
+{% load static %}
+<section class="review-card" id="packet-review" tabindex="-1" aria-label="Current application">
+  <div class="review-heading">
+    <strong id="review-name">{{ release.full_name }}</strong>
+    {% if release.pk %}
+    {% if draft.tailored_id %}{% url 'preview_variant' job.pk draft.tailored_id as resume_url %}<span>Résumé: tailored for this job</span>
+    {% else %}{% url 'preview_document' release.pk 'resume' as resume_url %}{% endif %}
+    <a id="review-file" href="{% if draft.document == 'cv' %}{% url 'preview_document' release.pk 'cv' %}{% else %}{{ resume_url }}{% endif %}"
+       data-resume="{{ resume_url }}" data-cv="{% url 'preview_document' release.pk 'cv' %}"
+       target="_blank" rel="noopener">Preview {{ draft.get_document_display|default:"Résumé" }} PDF ↗</a>
+    {% else %}<span id="review-file">Sample résumé (.txt)</span>{% endif %}
+  </div>
+  {% if job %}
+    <p>Destination: <span id="review-destination">{{ draft.destination|default:"Add an application URL below" }}</span></p>
+  {% endif %}
+  <h3>Cover letter</h3>
+  <div class="letter-display">
+    <div class="review-prose" id="review-letter">{% if job %}{{ draft.letter|default:"No cover letter included." }}{% else %}{{ letter|default:"No cover letter included." }}{% endif %}</div>
+    {% if draft.pk and draft.letter %}
+      <button type="button" id="copy-letter" title="Copy saved letter" aria-label="Copy saved letter">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <rect x="8" y="8" width="13" height="13" rx="2"/>
+          <path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/>
+        </svg>
+      </button>
+    {% endif %}
+  </div>
+  {% if draft.pk and draft.letter %}<div id="copy-status" role="status"></div>{% endif %}
+  <h3>Screening answers</h3>
+  {% if job and not draft.submitted and not draft.uncertain_since and not draft.cancelled %}
+    <p><strong id="question-status" aria-live="polite" {% if not draft.questions %}hidden{% endif %}>{% if pending_questions %}Needs answers or review · {{ pending_questions|length }}{% else %}Screening ready for review{% endif %}</strong></p>
+  {% endif %}
+  <div id="question-review">
+    {% for question in draft.questions %}
+      {% if question.active %}
+        <p><strong>{{ question.wording }}</strong>{% if question.page %} · Page {{ question.page }}{% endif %}
+          {% if question.required %} · Required{% endif %}{% if question.limit %} · {{ question.limit }} characters{% endif %}
+          {% if question.approved %} · Reviewed{% elif question.previous %} · Changed{% elif question.answer %} · Needs review{% endif %}</p>
+        <div class="review-prose">{{ question.answer|default:"Unanswered" }}{% if question.units %} {{ question.units }}{% endif %}{% if question.pay_basis %} · {{ question.pay_basis }}{% endif %}</div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <div class="review-prose" id="review-answers">{% if draft.answers %}{{ draft.answers }}{% elif not draft.questions %}No answers added.{% endif %}</div>
+  <p role="status" id="review-state">{% if review_key or not job %}{% if draft.letter or letter %}Template draft · {% endif %}Not submitted{% elif draft.submitted %}Recorded application{% elif draft.cancelled %}Cancelled draft{% elif draft.uncertain_since %}Verify submission{% else %}Saved draft · Version {{ draft.version }} · {% if pending_questions %}Needs answers{% else %}Ready for review{% endif %}{% endif %}</p>
+</section>
+<script defer src="{% static 'tracker/packet_review.js' %}"></script>

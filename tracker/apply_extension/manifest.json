@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "JobSearch - Review & Prefill",
+  "version": "0.3.9",
+  "background": {"service_worker": "watch.js"},
+  "description": "Review a saved packet and prefill supported fields on the selected application tab. Never submits.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {"default_popup": "popup.html"}
+}

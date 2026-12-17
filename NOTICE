@@ -1,0 +1,15 @@
+JobSearch
+
+The Inter font is copyright 2016 The Inter Project Authors and distributed
+under the SIL Open Font License 1.1 (tracker/static/tracker/fonts/LICENSE.txt).
+
+The wallaby background is adapted from "Red-necked wallaby - Adventure Bay"
+by JJ Harrison. Cropped, mirrored, converted to greyscale and encoded as WebP.
+The adapted image remains under Creative Commons Attribution-ShareAlike 3.0.
+https://commons.wikimedia.org/wiki/File:Red-necked_wallaby_-_Adventure_Bay.jpg
+https://creativecommons.org/licenses/by-sa/3.0/
+
+The optional employer directory discovery reads StoreSignal (CC BY 4.0)
+and DataKit (CC0) directories at runtime. The source URLs are pinned in
+tracker/pilot.py. These datasets and external job postings are not licensed
+under the project's Apache license.

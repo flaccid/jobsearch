@@ -1,0 +1,79 @@
+{% extends "admin/base_site.html" %}
+{% block content_title %}<h1>Administration</h1>{% endblock %}
+{% block content %}
+<p class="admin-intro">Manage job sources, review imports and control access to {{ site_header }}.</p>
+{% if perms.tracker.view_employerboard or perms.tracker.view_importrun %}
+<nav class="admin-metrics" aria-label="Source overview">
+  {% if perms.tracker.view_employerboard %}
+    {% url 'admin:tracker_employerboard_changelist' as watchlist %}
+    <a href="{{ watchlist }}?status__exact=active">Monitored boards<strong>{{ board_counts.active|default:0 }}</strong></a>
+    <a href="{{ watchlist }}?status__exact=suggested">Suggested boards<strong>{{ board_counts.suggested|default:0 }}</strong></a>
+    <a href="{{ watchlist }}?status__exact=paused">Paused boards<strong>{{ board_counts.paused|default:0 }}</strong></a>
+  {% endif %}
+  {% if perms.tracker.view_importrun %}
+    <a class="admin-latest" href="{% if latest_run %}{% url 'admin:tracker_importrun_change' latest_run.pk %}{% else %}{% url 'admin:tracker_importrun_changelist' %}{% endif %}">
+      Latest import
+      {% if latest_run %}
+        <strong>{{ latest_run.board }}</strong>
+        <span{% if latest_run.error %} class="admin-error"{% endif %}>{% if latest_run.error %}Error{% elif latest_run.finished %}Finished{% else %}Started{% endif %} · {{ latest_run.finished|default:latest_run.started|date:"j M, H:i T" }}</span>
+      {% else %}<strong>No imports yet</strong>{% endif %}
+    </a>
+  {% endif %}
+</nav>
+{% endif %}
+<div class="admin-grid">
+  <section class="overview-panel admin-sources">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search and sources</h2>
+    <a href="{% url 'search_settings' %}"><strong>Search settings</strong>See scheduled searches and how jobs qualify.</a>
+    {% if perms.tracker.view_employerboard %}
+      <a href="{{ watchlist }}"><strong>Employer watchlist</strong>Review suggested employers and manage Greenhouse boards.</a>
+      {% if perms.tracker.view_opportunity %}
+        <a href="{% url 'source_pilot' %}"><strong>{% if live %}Source refresh{% else %}Source pilot{% endif %}</strong>Compare results by provider and date.</a>
+      {% endif %}
+    {% endif %}
+    {% if perms.tracker.view_importrun %}
+      <a href="{% url 'admin:tracker_importrun_changelist' %}"><strong>Import runs</strong>Check counts, provider errors and LinkedIn posting IDs.</a>
+    {% endif %}
+  </section>
+  {% if accounts or google_enabled %}
+    <section class="overview-panel">
+      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2m0-17a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg>Accounts and permissions</h2>
+      {% for app in accounts %}{% for model in app.models %}
+        {% if model.admin_url %}
+          <a href="{{ model.admin_url }}"><strong>{{ model.name }}</strong>{% if model.object_name == "User" %}Manage individual accounts and staff access.{% else %}Manage shared permissions for groups of users.{% endif %}</a>
+        {% endif %}
+      {% endfor %}{% endfor %}
+      {% if google_enabled %}
+        <div class="admin-google">
+          <strong>Google sign-in</strong>
+          {% if user.googleidentity %}
+            <span class="material-status">Linked</span>
+            <p>Sign in with your verified Google email.</p>
+          {% else %}
+            <p>Choose the Google account matching your JobSearch email.</p>
+            <form method="post" action="{% url 'google_start' %}">
+              {% csrf_token %}
+              <button class="button" name="link" value="1">Link Google account</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+  {% if can_brand %}
+    <section class="overview-panel admin-brand">
+      <div>
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.1m3 0h.1"/></svg>Site branding</h2>
+        <p id="{{ branding.name.auto_id }}_helptext">{{ branding.name.help_text }}</p>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        {{ branding.non_field_errors }}
+        {{ branding.name.label_tag }}
+        {{ branding.name.errors }}
+        <div>{{ branding.name }}<button class="button" type="submit">Save site name</button></div>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

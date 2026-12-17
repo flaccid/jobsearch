@@ -1,0 +1,10 @@
+{% if related_jobs %}
+  <aside aria-label="Possible duplicates">
+    <strong>Check for a duplicate before applying</strong>
+    <ul>
+      {% for other, reason in related_jobs %}
+        <li>{{ reason }} · <a href="{% url 'admin:tracker_opportunity_change' other.pk %}" target="_blank" rel="noopener">{{ other }}</a> · {{ other.get_stage_display }}</li>
+      {% endfor %}
+    </ul>
+  </aside>
+{% endif %}

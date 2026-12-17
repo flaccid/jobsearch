@@ -1,0 +1,60 @@
+{% load ad_text %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  {% include "tracker/app_head.html" %}
+  <title>{{ ad.company }} · {{ ad.title }} | Saved job ad</title>
+  <style>
+    body { margin:0; color:#192f40; background:#edf2f5; font:16px/1.6 system-ui,sans-serif }
+    header { background:white; border-bottom:1px solid #cbd8df; position:sticky; top:0; z-index:1 }
+    nav, main { max-width:1280px; margin:auto }
+    nav { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem 1rem; padding:.7rem 1rem; font-size:.92rem }
+    nav strong { margin-right:auto }
+    a { color:#075b78; text-underline-offset:.2em }
+    nav [aria-current] { background:#174a60; color:white; padding:.3rem .65rem; border-radius:.35rem; text-decoration:none }
+    aside { padding:.75rem 1rem; font-size:.9rem; color:#405b6b; overflow-wrap:anywhere }
+    img { display:block; width:100%; height:auto; cursor:zoom-in }
+    article { max-width:74ch; padding:1.5rem clamp(1rem,5vw,4rem); margin:auto; background:white;
+      font-size:1.1rem; line-height:1.7; overflow-wrap:anywhere }
+    h1 { line-height:1.25; font-size:1.6rem }
+    @media print { header, aside { display:none } article { padding:0 } body { background:white } }
+  </style>
+</head>
+<body class="document-preview">
+<header>
+  <nav aria-label="Saved job ad">
+    <a href="{% url 'admin:tracker_opportunity_change' application.job_id %}">← Opportunity</a>
+    <strong>{{ ad.company }} · {{ ad.title }}</strong>
+    {% if image %}
+      <a href="?" {% if not request.GET.text %}aria-current="page"{% endif %}>Full screenshot</a>
+      <a href="?text=1" {% if request.GET.text %}aria-current="page"{% endif %}>Searchable text</a>
+      <a href="?image=download">Download PNG</a>
+    {% endif %}
+  </nav>
+</header>
+<main>
+  <aside>Applied {{ application.submitted|date:"j M Y, H:i T" }} ·
+    {% if image and not request.GET.text %}
+      {% if image.backfilled %}Backfilled{% else %}Captured{% endif %} {{ image.captured|date:"j M Y, H:i T" }}
+      · <a href="{{ image.source }}" target="_blank" rel="noopener noreferrer">Live source ↗</a> · Click image to zoom
+      <details><summary>Capture details</summary>{{ image.source }}<br>SHA-256: {{ image.sha256 }}</details>
+    {% else %}
+      Listing text saved with the draft on {{ application.created|date:"j M Y, H:i T" }}.
+      {% if not image %}No screenshot available yet.{% endif %}
+    {% endif %}
+  </aside>
+  {% if image and not request.GET.text %}
+    <a href="?image=view"><img src="?image=view" alt="Full-page screenshot: {{ ad.title }} at {{ ad.company }}"></a>
+  {% else %}
+    <article>
+      <h1>{{ ad.title }}</h1>
+      <strong>{{ ad.company }} · {{ ad.location }}</strong>
+      {{ ad.description|ad_text|default:"No description in the saved listing."|linebreaks }}
+    </article>
+  {% endif %}
+</main>
+{% include "tracker/photo_credit.html" %}
+</body>
+</html>

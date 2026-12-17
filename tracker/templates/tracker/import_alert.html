@@ -1,0 +1,9 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Choose a saved SEEK or LinkedIn email containing direct job links (up to 5 MiB). The message itself is not stored.</p>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Import opportunities</button>
+</form>
+{% endblock %}

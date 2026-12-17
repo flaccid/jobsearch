@@ -1,0 +1,67 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p class="admin-intro">{% if live %}Qualifying feed matches enter Opportunities; Australian employer boards enter the watchlist as suggestions.{% else %}Read-only comparison with local SEEK and LinkedIn records.{% endif %} A title match is only a possible duplicate.
+Review each employer ad for Australian hiring, fully remote work, permanent tenure and engineering duties.</p>
+{% if day %}
+<section class="overview-panel admin-report">
+<h2>{{ day.date }} · {{ day.baseline|length }} baseline source records</h2>
+<form method="get" class="admin-date">
+  <label for="report-date">Report date</label>
+  <select name="date" id="report-date">{% for date in days %}<option{% if date == day.date %} selected{% endif %}>{{ date }}</option>{% endfor %}</select>
+  <button type="submit" class="button">View report</button>
+</form>
+{% if start %}<p>{% if live %}Daily imports{% else %}Seven-day pilot{% endif %} started {{ start }} (UTC).</p>{% endif %}
+</section>
+<section class="overview-panel admin-report">
+  <h2>Seven-day comparison · {{ comparison.start|date:"j M" }} – {{ comparison.end|date:"j M Y" }} UTC</h2>
+  <p>Repeat sightings count once per source ID. The comparison uses every saved SEEK and LinkedIn search result in this window. An unmatched posting still needs review.</p>
+  <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Feed</th><th>Complete days</th><th>Sightings</th><th>Distinct postings</th><th>Same posting</th><th>Possible employer/title match</th><th>Unmatched</th>
+        {% if live %}<th>Confirmed AU remote</th><th>My submissions</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for row in comparison.rows %}
+        <tr>
+          <th scope="row">{{ row.source|title }}</th>
+          <td>{{ row.complete }}/7{% if row.partial %} · {{ row.partial }} incomplete{% endif %}{% if row.missing %} · {{ row.missing }} missing{% endif %}</td>
+          <td>{{ row.seen }}</td><td>{{ row.distinct }}</td><td>{{ row.exact }}</td><td>{{ row.possible }}</td><td>{{ row.unmatched }}</td>
+          {% if live %}<td>{{ row.qualified }}</td><td>{{ row.submitted }}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p>Incomplete runs contribute any sightings saved before failure. Missing days have no report.
+  {% if live %}The last two columns count distinct opportunities among unmatched postings using current decisions, including submissions recorded after the selected date.{% endif %}</p>
+</section>
+{% for provider, result in day.sources.items %}
+<section class="overview-panel admin-report">
+<h2>{{ provider|title }}</h2>
+{% if result.error %}<p class="admin-error">{{ result.error }}. This is not a zero-result search.</p>{% endif %}
+<div class="admin-counts">{% for label, count in result.counts.items %}<span>{{ label }} <strong>{{ count }}</strong></span>{% endfor %}</div>
+{% if provider == "himalayas" %}
+<p>Himalayas sightings are shown as counts only.
+{% if live %}<a href="{% url 'admin:tracker_opportunity_changelist' %}?source=feed%3Ahimalayas&amp;stage__exact=open">Review open Himalayas opportunities</a>{% endif %}</p>
+{% endif %}
+{% for lead in result.candidates %}
+<details><summary>{{ lead.company }} — {{ lead.title }}</summary>
+<p>{% if lead.url|slice:":8" == "https://" %}<a href="{{ lead.url }}" rel="noreferrer">{{ provider|title }} posting</a> · {% endif %}{{ lead.location }} · {{ lead.baseline_overlap }}</p>
+<p>{{ lead.employment }} · {{ lead.workplace }}</p>
+<p>{{ lead.tenure_quote }} {{ lead.remote_quote }} {{ lead.duties_quote }}</p></details>
+{% endfor %}
+</section>
+{% endfor %}
+{% else %}<p class="overview-panel">No reports yet. Results will appear after the first {% if live %}refresh{% else %}pilot run{% endif %}.</p>{% endif %}
+<section class="overview-panel admin-report">
+<h2>Greenhouse employers with Australian hiring evidence</h2>
+<p>{{ boards|length }} AU-positive out of {{ screened }} screened across the pilot. Australian locations alone do not confirm remote eligibility or tenure.</p>
+{% if boards %}<details><summary>Show employers ({{ boards|length }})</summary>
+<ul>{% for board in boards %}<li><strong>{{ board.company }}</strong> ({{ board.slug }}): {{ board.australian }} AU postings.
+Example: {% if board.url|slice:":8" == "https://" %}<a href="{{ board.url }}" rel="noreferrer">{{ board.title }}</a>{% else %}{{ board.title }}{% endif %} — {{ board.location }}. {{ board.sources|join:", " }}.</li>{% endfor %}</ul>
+</details>{% endif %}
+</section>
+<p>Directory credits: <a href="https://github.com/storesignalhq/ats-job-boards">StoreSignal ATS job boards</a>
+(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and
+<a href="https://github.com/datakit457/ats-company-slugs">DataKit ATS Company Slugs</a> (CC0); filtered and deduplicated.
+Remote listings supplied by <a href="https://himalayas.app/">Himalayas</a>.</p>
+{% endblock %}

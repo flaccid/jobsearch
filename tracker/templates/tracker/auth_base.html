@@ -1,0 +1,8 @@
+{% extends "admin/base_site.html" %}
+{% block bodyclass %}auth-page{% endblock %}
+{% block header %}
+  <header id="header">
+    <div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header }}</a></div>
+  </header>
+{% endblock %}
+{% block content_title %}{% endblock %}

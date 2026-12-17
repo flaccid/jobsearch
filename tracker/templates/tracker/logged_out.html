@@ -1,0 +1,5 @@
+{% extends "tracker/auth_base.html" %}
+{% block content %}
+  <h1>You’re signed out</h1>
+  <a class="button auth-action" href="{% url 'admin:login' %}">Sign in again</a>
+{% endblock %}

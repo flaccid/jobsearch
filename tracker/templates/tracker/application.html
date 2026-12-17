@@ -1,0 +1,344 @@
+{% extends "admin/base_site.html" %}
+{% load ad_text %}
+{% block content %}
+<div class="packet review">
+  <p><a href="{% url 'admin:tracker_opportunity_change' job.pk %}">← Opportunity</a> · {{ job.get_stage_display }}</p>
+  {% include "tracker/related_jobs.html" %}
+  {% if job.expired %}<p class="errornote">This posting has expired. You can still review the packet and record an earlier submission.</p>{% endif %}
+  {% if destination_conflict %}
+    <p class="errornote">The destination points to a different employer or posting on the same portal. Check the original ad and correct the destination before using browser prefill.</p>
+  {% endif %}
+  {% if materials %}
+    <h2>Application materials</h2>
+    <p>Upload the two reviewed PDFs once. Future applications will use this release; existing drafts keep their originals.</p>
+    <p>Example format: <code>Terraform, AWS | I used Terraform to provision AWS infrastructure for a trading platform.</code></p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ materials.as_p }}
+      <button class="button">Save materials</button>
+    </form>
+  {% elif not draft %}
+    <h2>Set up your documents</h2>
+    <p><a href="{% url 'materials' %}">Import reviewed resume-cv bundle</a> · <a href="{% url 'rehearsal' %}">Try a fictional role</a></p>
+    <p>Jobsearch will prepare an editable letter and select your résumé. You’ll submit on the employer’s site.</p>
+    {% if job.url|slice:":8" == "https://" or job.url|slice:":7" == "http://" %}
+      <p><a href="{{ job.himalayas_url|default:job.url }}" target="_blank" rel="noopener noreferrer">Check the original vacancy {% if job.himalayas_url %}on Himalayas {% endif %}↗</a></p>
+    {% endif %}
+    <a class="button" href="{% url 'career_release' job.pk %}">Set up application materials</a>
+  {% else %}
+    {% if changed %}
+      <p class="errornote">The listing has changed. This packet is for {{ draft.snapshot.title }} at {{ draft.snapshot.company }}. Check the current ad against the saved one.</p>
+    {% endif %}
+    {% if draft.cancelled %}
+      <h2>Draft cancelled {{ draft.cancelled|date:"j M Y, H:i T" }}</h2>
+      {% if open_job %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="version" value="{{ draft.version }}">
+          <button class="button" name="action" value="restore">Restore draft</button>
+        </form>
+      {% endif %}
+    {% endif %}
+    {% if draft.submitted %}
+      <h2>Submission recorded {{ draft.submitted|date:"Y-m-d H:i T" }}</h2>
+      <p><a href="{% url 'archived_ad' job.pk %}" target="_blank" rel="noopener">Saved job ad ↗</a></p>
+      {{ draft.receipt|linebreaks }}
+      {% if delivery %}
+        <h3>Email to {{ draft.email_events.0.recipient }}</h3>
+        {% for event in draft.email_events %}
+          <p>{{ event.recorded }} · {% if event.outcome == 'sent' %}Sent · Delivery unconfirmed{% elif event.outcome == 'bounced' %}<strong>Bounced</strong>{% else %}Delivery confirmed{% endif %} {{ event.evidence }}</p>
+        {% endfor %}
+        <details {% if delivery.errors %}open{% endif %}><summary>Record delivery or bounce</summary>
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="version" value="{{ draft.version }}">
+            {{ delivery.as_p }}
+            <button class="button" name="action" value="delivery">Save email evidence</button>
+          </form>
+        </details>
+      {% endif %}
+      <h3>Files sent</h3>
+      {% for file in sent_files %}
+        <p><a href="{% url 'submitted_file' job.pk file.pk %}">{{ file.filename }}</a> · Archived {{ file.archived|date:"j M Y" }}<br>
+          SHA-256 <code>{{ file.sha256 }}</code></p>
+      {% empty %}<p>No separate copies archived. The saved packet is below.</p>{% endfor %}
+      <details><summary>Archive files from this submission</summary>
+        <form method="post" enctype="multipart/form-data" action="{% url 'archive_files' job.pk %}">
+          {% csrf_token %}
+          {{ archive_form.as_p }}
+          <button class="button">Archive files</button>
+        </form>
+      </details>
+      {% if dashboard %}
+        {{ dashboard|json_script:"dashboard-job" }}
+        <p>{% if draft.greenhouse_id %}<a href="https://my.greenhouse.io/applications/{{ draft.greenhouse_id }}" target="_blank" rel="noopener noreferrer">View Greenhouse application ↗</a> · {% endif %}
+          <a href="https://my.greenhouse.io/dashboard" target="_blank" rel="noopener noreferrer">My Greenhouse ↗</a>
+          · {{ draft.get_portal_status_display|default:"Status not checked" }}
+          {% if draft.portal_checked %} · Checked {{ draft.portal_checked|date:"Y-m-d" }}{% endif %}</p>
+      {% endif %}
+      <p>Follow-up: {{ job.follow_up|default:"Off" }}</p>
+      <details id="tracking" {% if observed or tracking.errors or request.GET.tracking %}open{% endif %}>
+        <summary>Update tracking and reminder</summary>
+        {% if dashboard %}<p>Click the Jobsearch extension in your browser toolbar on this page, then choose <strong>Check My Greenhouse</strong>. Reopen the extension on Greenhouse, or enter the status below.
+          Saving here does not change the opportunity stage.</p>{% endif %}
+        {% if observed %}<p>Check the suggested status against the dashboard before saving.</p>{% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="version" value="{{ draft.version }}">
+          {{ tracking.as_p }}
+          <button class="button" name="action" value="track">Save tracking</button>
+        </form>
+      </details>
+    {% endif %}
+    {% if draft.uncertain_since %}
+      <p class="errornote">Verify submission before retrying. Editing and browser prefill are paused.</p>
+    {% endif %}
+    {% if editable and not draft.uncertain_since %}
+      {% if omit_letter %}<p class="errornote">The ad appears to exclude cover letters. Check its instructions.</p>
+      {% elif not examples %}<p>No approved examples matched this ad. Add a letter manually or omit it.</p>{% endif %}
+    {% endif %}
+    {% if application_defaults and not draft.uncertain_since %}
+      <aside>
+        <strong>Private reminders</strong> · <a href="{% url 'contacts' %}#defaults">Edit defaults</a>
+        <p>{% for label, value in application_defaults %}{{ label }}: {{ value }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+      </aside>
+    {% endif %}
+    {% include "tracker/packet_review.html" %}
+    {% if draft.pk and editable and not draft.uncertain_since and not job.expired %}
+      <details><summary>Tailor résumé for this application</summary>
+        <p>Save any draft edits first. Upload a job-specific PDF to compare with your master. The master stays unchanged. A comparison is stored privately until discarded or replaced.</p>
+        <form method="post" enctype="multipart/form-data" action="{% url 'tailor' job.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="version" value="{{ draft.version }}">
+          <label>Tailored PDF <input type="file" name="resume" accept=".pdf" required></label>
+          <button class="button" name="action" value="compare">Compare changes</button>
+          {% if draft.tailored_id %}<button name="action" value="master" formnovalidate>Restore master résumé</button>{% endif %}
+        </form>
+        {% if pending_variant %}
+            <form method="post" action="{% url 'tailor' job.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="version" value="{{ draft.version }}">
+              <input type="hidden" name="checksum" value="{{ pending_variant }}">
+              <button name="action" value="discard">Discard unapproved comparison</button>
+            </form>
+        {% endif %}
+      </details>
+    {% endif %}
+    {% if checks %}
+      <section aria-label="Application checks">
+        <p><strong>Letter:</strong> <span id="letter-counts">{{ checks.words }} words · {{ checks.characters }} characters</span></p>
+        <div id="saved-checks">
+          <p>Selected PDF: {{ checks.bytes|filesizeformat }}{% if checks.blocked %} · Prefill paused{% endif %}</p>
+          {% for warning in checks.warnings %}<p class="errornote">{{ warning }}</p>{% endfor %}
+        </div>
+        <p id="recheck-hint" hidden>Save the draft to refresh file and letter checks.</p>
+        {% if checks.instructions %}
+          <details open><summary>Employer instructions to check</summary>
+            <ul>{% for instruction in checks.instructions %}<li>{{ instruction }}</li>{% endfor %}</ul>
+          </details>
+        {% endif %}
+        {% if checks.requirements %}
+          <details><summary>Requirements and approved examples</summary>
+            <p>Keyword matches suggest examples to review. Check the scope of each claim yourself.</p>
+            {% for row in checks.requirements %}
+              <p><strong>{{ row.clause }}</strong></p>
+              {% for fact in row.facts %}
+                <p>{{ fact.sentence }}<br><small>{{ fact.source }}{% if fact.line %} · {{ fact.document|default:"CV" }} line {{ fact.line }}{% endif %} · {{ fact.hits|join:", " }}</small></p>
+              {% empty %}<p>No approved example matched.</p>{% endfor %}
+              {% if row.gaps %}<p>Check evidence for: {{ row.gaps|join:", " }}</p>{% endif %}
+            {% endfor %}
+          </details>
+        {% endif %}
+      </section>
+    {% endif %}
+    {% if editable and not draft.uncertain_since %}
+      <form method="post" id="packet-editor">
+        {% csrf_token %}
+        {% if review_key %}
+          <input type="hidden" name="release" value="{{ release.pk }}">
+          <input type="hidden" name="review_key" value="{{ review_key }}">
+        {% else %}
+          <input type="hidden" name="version" value="{{ draft.version }}">
+        {% endif %}
+        <details id="edit-packet" {% if form.errors or not draft.destination or pending_questions %}open{% endif %}>
+          <summary>Edit letter, answers, document or destination</summary>
+          {{ form.as_p }}
+          <section id="screening">
+            <h3>Screening questions</h3>
+            <p>Save unanswered questions to finish later or see saved technical answers for exact matches. Choose Remember only for a reviewed technical answer. Enter one selection per line for multiple choices. File answers record names only. These answers are for manual entry, not browser prefill.</p>
+            {{ form.questions.management_form }}
+            {{ form.questions.non_form_errors }}
+            <div id="question-list">
+              {% for question in form.questions %}
+                {% include "tracker/question.html" with number=forloop.counter %}
+              {% endfor %}
+            </div>
+            <template id="question-template">{% include "tracker/question.html" with question=form.questions.empty_form number="__number__" %}</template>
+            <p><button type="button" class="button" id="add-question">Add question</button></p>
+          </section>
+          <a href="{% url 'contacts' %}" target="_blank" rel="noopener">Open private answer bank ↗</a>
+        </details>
+      </form>
+      {% include "tracker/suggestions.html" %}
+      {% if review_key %}
+        <p><label><input form="packet-editor" type="checkbox" name="available" id="id_available" required>
+          I checked the job is open and I haven’t applied already.</label>
+          {% if job.url|slice:":8" == "https://" or job.url|slice:":7" == "http://" %}
+            <a href="{{ job.himalayas_url|default:job.url }}" target="_blank" rel="noopener noreferrer">Check vacancy {% if job.himalayas_url %}on Himalayas {% endif %}↗</a>
+          {% endif %}
+        </p>
+        <div class="review-actions">
+          <button form="packet-editor" class="button" name="action" value="confirm">Confirm and save draft</button>
+          <span>You’ll submit on the employer’s site.</span>
+        </div>
+      {% else %}
+        <p><button form="packet-editor" class="button" name="action" value="save">Save draft</button></p>
+      {% endif %}
+    {% endif %}
+    {% if draft.pk %}
+    <div id="saved-actions">
+      {% if draft.destination and editable and not draft.uncertain_since and not job.expired %}
+        {% if handoff %}
+          <p><strong>{{ portal }} · Prefill only</strong> — review matching fields and optional uploads in the extension. Filling or uploading may autosave. Submit manually.</p>
+        {% else %}
+          <p><strong>Manual handoff</strong> — copy your answers and upload the files yourself.
+            {% if not portal %}For browser prefill, save a direct Greenhouse, Lever or Rippling application form URL.{% endif %}</p>
+        {% endif %}
+        <div class="review-actions">
+          <a class="button" href="{{ job.himalayas_url|default:draft.destination }}" target="_blank" rel="noopener noreferrer">Open application {% if job.himalayas_url %}via Himalayas {% endif %}↗</a>
+          <a href="{% url 'application_file' job.pk 'document' %}">Download {{ draft.get_document_display }}</a>
+          {% if draft.letter %}<a href="{% url 'application_file' job.pk 'letter-pdf' %}">Download cover letter (PDF)</a>{% endif %}
+          {% if draft.letter %}<a href="{% url 'application_file' job.pk 'letter-docx' %}">DOCX</a>{% endif %}
+        </div>
+        <p>Submit on the employer’s site, then record the outcome here.</p>
+        <details>
+          <summary>Log a problem with {{ destination_host }}</summary>
+          <p>Private report only. Each issue counts once for this application and site. If you might have submitted, pause for verification below.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="version" value="{{ draft.version }}">
+            <input type="hidden" name="action" value="issue">
+            {% for kind, label in issue_kinds %}
+              <button name="kind" value="{{ kind }}">{{ label }}</button>
+            {% endfor %}
+          </form>
+        </details>
+      {% endif %}
+      {% for issue in draft.handoff_issues.all %}
+        {% if forloop.first %}<details><summary>Reported handoff issues</summary>{% endif %}
+        <p>{{ issue.recorded|date:"j M Y H:i" }} · {{ issue.host }} · {{ issue.get_kind_display }} · Version {{ issue.version }}</p>
+        {% if forloop.last %}</details>{% endif %}
+      {% endfor %}
+      {% if draft.destination and editable %}
+        <details id="submission" {% if detected or record.errors or portal_changes.errors or draft.uncertain_since %}open{% endif %}><summary>Record submission or check its status</summary>
+          {% if detected %}<p><strong>Possible submission detected.</strong> Check the employer confirmation for this role before recording it.</p>{% endif %}
+          {% if draft.uncertain_since %}
+            <h2>Verify submission · {{ draft.uncertain_since|date:"Y-m-d H:i T" }}</h2>
+            <p>Check the portal and email before retrying.</p>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="version" value="{{ draft.version }}">
+              <label><input type="checkbox" name="checked" required> I verified that this application was not received.</label>
+              <button name="action" value="resume">Resume draft</button>
+            </form>
+          {% endif %}
+          <form method="post" id="record-submission" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="version" value="{{ draft.version }}">
+            <details {% if portal_changes.errors or portal_changes.has_changed %}open{% endif %}>
+              <summary>Record changes made on the employer’s site</summary>
+              <p>Enter the final text and document selection if different from the draft. The original packet stays in version history.</p>
+              {{ portal_changes.as_p }}
+            </details>
+            {{ record.as_p }}
+            {% if changed %}<p><label><input type="checkbox" name="reviewed_change" required> I checked the changed listing.</label></p>{% endif %}
+            <button class="button" name="action" value="record">Record submission</button>
+          </form>
+          {% if not draft.uncertain_since %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="version" value="{{ draft.version }}">
+              <p><button name="action" value="verify">Submission uncertain — pause draft for verification</button></p>
+            </form>
+          {% endif %}
+        </details>
+      {% endif %}
+      <details><summary>Downloads, printing and document details</summary>
+        <p><a href="{% url 'application_file' job.pk 'document' %}">Download {{ draft.get_document_display }}</a>
+        {% if draft.letter %}
+          · <a href="{% url 'application_file' job.pk 'letter-pdf' %}">Download cover letter (PDF)</a>
+          · <a href="{% url 'application_file' job.pk 'letter-docx' %}">Download cover letter (DOCX)</a>
+          · <a href="{% url 'application_file' job.pk 'letter' %}">Download letter (.txt)</a>
+          · <a href="{% url 'application_file' job.pk 'print' %}" target="_blank" rel="noopener">Print / Save as PDF</a>
+        {% endif %}</p>
+        <p>Document checksum (SHA-256) · <code>{{ checksum }}</code></p>
+        {% if job.himalayas_url %}<a href="{{ job.himalayas_url }}" target="_blank" rel="noopener noreferrer">Himalayas posting ↗</a>
+        {% elif draft.destination and not job.expired %}<a href="{{ draft.destination }}" target="_blank" rel="noopener noreferrer">{{ draft.destination }}</a>{% endif %}
+      </details>
+      {% if identity and not handoff %}
+        {{ identity|json_script:"destination-review" }}
+        <p>If the site redirects, use the <a href="{% url 'application_extension' %}">extension</a> to compare the final page with this job. Save the verified form URL here before staging for prefill.</p>
+      {% endif %}
+      {% if handoff %}
+        {{ handoff|json_script:"saved-handoff" }}
+        <details><summary>Browser prefill · experimental</summary>
+          <p>Confirm split names and reusable answers in the <a href="{% url 'contacts' %}" target="_blank" rel="noopener">answer bank</a>.
+            Choose whether to include them when staging.</p>
+          {% if portal == "Rippling" %}<p>Upload the CV first, wait for parsing, then recheck empty fields. The extension can attach the letter as DOCX.</p>{% endif %}
+          <p><a href="{% url 'application_extension' %}">Download Chrome/Edge prefill extension</a>. Extract, load unpacked, then open the extension on this page to stage the saved packet for ten minutes. Re-stage after edits.</p>
+          <p>The form opens in a new tab. Open the extension there, review the fields and select saved attachments. Prefill can trigger site autosave. Check uploads and parsed details before submitting manually.</p>
+          <p>After a confirmation, look for a ✓ on the extension. Open it to review and record the submission. If detection misses, record it here manually.</p>
+        </details>
+      {% endif %}
+      {% if editable and not draft.uncertain_since %}
+        <details>
+          <summary>Cancel this draft</summary>
+          <p>Keep the packet and its history, and take the opportunity out of preparation. You can restore it later. This does not withdraw an external application.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="version" value="{{ draft.version }}">
+            <button name="action" value="cancel">Cancel draft</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+    {% if draft.version > 1 %}
+      <details id="packet-history">
+        <summary>Version history · Current version {{ draft.version }}</summary>
+        {% for item in draft.history.all %}
+          <details>
+            <summary>Version {{ item.version }} · {{ item.reason }} · {{ item.archived|date:"j M Y, H:i T" }}</summary>
+            <p>{{ item.packet.state }} · Destination: {{ item.packet.destination }}</p>
+            <p><a href="{% if item.packet.variant %}{% url 'preview_variant' job.pk item.packet.variant %}{% else %}{% url 'preview_document' draft.release_id item.packet.document %}{% endif %}" target="_blank" rel="noopener">Preview {% if item.packet.variant %}tailored {% endif %}{{ item.packet.document }} PDF ↗</a> · <code>{{ item.packet.checksum }}</code></p>
+            <h3>Letter</h3>
+            <div class="review-prose">{{ item.packet.letter|default:"Omitted" }}</div>
+            <h3>Screening answers</h3>
+            {% for q in item.packet.questions %}
+              <p>{{ q.wording }}{% if not q.active %} · Not applicable{% elif q.approved %} · Reviewed{% endif %}</p>
+              <div class="review-prose">{{ q.answer|default:"Unanswered" }} {{ q.units }} {{ q.pay_basis }}</div>
+            {% endfor %}
+            <div class="review-prose">{{ item.packet.answers }}</div>
+            {% if item.packet.receipt %}<p>Receipt: {{ item.packet.receipt }}</p>{% endif %}
+            {% if item.packet.portal_status %}<p>Portal status: {{ item.packet.portal_status }}</p>{% endif %}
+          </details>
+        {% empty %}<p>No earlier packets were captured for this draft.</p>{% endfor %}
+      </details>
+    {% endif %}
+    {% endif %}
+    <details><summary>Advertisement, matching evidence and materials</summary>
+      <p>Documents from <code>{{ release.source_commit }}</code> ·
+        <a href="{% url 'materials' %}">Application materials</a> · <a href="{% url 'rehearsal' %}?release={{ release.pk }}">Rehearse</a>
+        {% if review_key %} · <a href="{% url 'career_release' job.pk %}">Upload a new release</a>{% endif %}</p>
+      {% for source in draft.snapshot.sources %}
+        <p>{{ source.board }} · {{ source.external_id }} · Revision {{ source.revision_id|default:"—" }}</p>
+      {% endfor %}
+      {% for fact in examples %}
+        <p><strong>{{ fact.hits|join:", " }}</strong> — {{ fact.sentence }}<br>{{ fact.source }} {% if fact.line %}· {{ fact.document|default:"CV" }} line {{ fact.line }}{% endif %}</p>
+      {% endfor %}
+      {{ draft.snapshot.description|ad_text|linebreaks }}
+    </details>
+  {% endif %}
+</div>
+<script>
+  if (location.hash === '#tracking' && document.getElementById('tracking')) document.getElementById('tracking').open = true;
+</script>
+{% endblock %}

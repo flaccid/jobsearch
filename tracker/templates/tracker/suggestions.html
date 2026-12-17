@@ -1,0 +1,50 @@
+{% load static %}
+<details id="draft-tools">
+  <summary>Suggest wording · AI and templates</summary>
+  <p><a href="{% url 'writing_preferences' %}" target="_blank" rel="noopener">Writing preferences ↗</a>
+    · Full letters include a greeting and signature. Short letters are plain text.</p>
+  <form id="suggest" method="post" action="{% if job %}{% url 'suggest' job.pk %}{% else %}{% url 'practice_suggest' %}{% if release.pk %}?release={{ release.pk }}{% endif %}{% endif %}">
+    {% csrf_token %}
+    {% if review_key %}<input type="hidden" name="review_key" value="{{ review_key }}">{% endif %}
+    <p><label>Suggest
+      <select name="kind">
+        <option value="letter">Cover letter</option>
+        <option value="answer">Technical screening answer</option>
+        <option value="short">Short letter for a text field</option>
+      </select></label></p>
+    <label>Technical question <textarea name="question" rows="2" maxlength="1500" placeholder="Describe your experience with Terraform.">{% if not job %}Describe your experience with Terraform and AWS.{% endif %}</textarea></label>
+    <p><label>Character limit <input name="limit" type="number" min="1" max="10000" value="1800"></label></p>
+    {% if bridge_enabled %}
+      <p id="model-status" role="status">Checking subscription connections…</p>
+      <div id="model-options" hidden>
+        <p><label>Drafting model <select name="draft_model" data-url="{% url 'drafting_models' %}"></select></label></p>
+        <p><label><input type="checkbox" name="model" value="yes" autocomplete="off" disabled>
+          Send the ad, question, up to six matched examples and applicable writing preferences to this model once.</label></p>
+      </div>
+    {% elif model_enabled %}
+      <p><label><input type="checkbox" name="model" value="yes" autocomplete="off"> Send the ad, question, up to six matched examples and applicable writing preferences to the configured model once.</label></p>
+    {% else %}
+      <p>Local templates only. No model configured.</p>
+    {% endif %}
+    <button class="button" id="suggest-submit">Suggest wording</button>
+    <button class="button" name="preview" value="yes">Preview prompt for another model</button>
+  </form>
+  <div id="suggest-result" aria-live="polite">
+    <p id="suggest-status"></p>
+    <div id="suggest-history" hidden>
+      <label>Compare suggestions <select id="suggest-versions"></select></label>
+      <p>Edits are kept in this tab until reload. Tick the model checkbox again to regenerate.</p>
+    </div>
+    <div id="prompt-preview" hidden>
+      <textarea id="suggest-prompt" readonly rows="12" aria-label="Prompt for manual use"></textarea>
+    </div>
+    <div id="suggest-preview" hidden>
+      <details><summary>Check supporting evidence</summary><p id="suggest-evidence"></p></details>
+      <label>Suggestion only · Not yet in your application
+        <textarea id="suggest-text" rows="6"></textarea>
+      </label>
+      <p><button type="button" id="use-suggestion"></button></p>
+    </div>
+  </div>
+</details>
+<script defer src="{% static 'tracker/suggestions.js' %}"></script>
