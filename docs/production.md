@@ -1,5 +1,7 @@
 # Deploy from the public repository
 
+Running Kubernetes? Use the [Kubernetes example](../deploy/kubernetes/) with the released GHCR image.
+
 For one trusted operator on a Linux server, [compose.production.yaml](../compose.production.yaml)
 builds JobSearch directly from a public Git commit. Docker fetches the source from
 GitHub; the server needs only the Compose file, configuration and private storage.
