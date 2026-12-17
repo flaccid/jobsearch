@@ -1,0 +1,40 @@
+name: Bug report
+description: Describe a problem that can be reproduced with fictional data.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. [Report vulnerabilities privately](https://github.com/flaccid/jobsearch/security/advisories/new).
+        Leave out real applications, URLs with tokens, personal details, screenshots, logs and backups.
+  - type: input
+    id: environment
+    attributes:
+      label: Version and setup
+      description: Include the release tag or commit, installation method and relevant browser and extension versions.
+      placeholder: v0.1.0, Python 3.11 on Linux, Chromium, Qualifier 1.0.6
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use Rehearse or a fictional posting. Do not submit to a live employer.
+      placeholder: |
+        1. Open …
+        2. Enter …
+        3. Select …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include a short, sanitized error message if relevant.
+    validations:
+      required: true

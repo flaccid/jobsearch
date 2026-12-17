@@ -9,7 +9,8 @@ RUN pip install --no-cache-dir "$(grep '^Authlib' requirements.txt)"
 RUN pip install --no-cache-dir -r requirements.txt
 COPY manage.py .
 COPY tracker tracker
-RUN chmod -R a+rX /app
+# Docker initializes a new named volume with the mount point's ownership.
+RUN chmod -R a+rX /app && install -d -m 0700 -o 10001 -g 10001 /data
 ENV JOB_SEARCH_DATA=/data PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER 10001:10001
 EXPOSE 8731

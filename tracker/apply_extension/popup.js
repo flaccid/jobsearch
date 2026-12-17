@@ -1,4 +1,5 @@
 const $ = selector => document.querySelector(selector);
+$('#settings').onclick = () => chrome.runtime.openOptionsPage();
 const statusText = text => { $('#status').textContent = text; };
 const clear = () => chrome.storage.session.remove('packet');
 $('#clear').onclick = async () => {
@@ -100,6 +101,7 @@ function workdayExperience(url) {
 
 async function openPopup() {
   const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+  if (!tab?.url) return statusText('Allow access to this tab and reopen the extension.');
   const url = new URL(tab.url);
   if (url.protocol === 'https:' && (['www.linkedin.com','linkedin.com','www.seek.com.au','seek.com.au'].includes(url.hostname)
       || url.hostname.endsWith('.myworkdayjobs.com'))) {
@@ -154,16 +156,17 @@ async function openPopup() {
   }
   const describe = data => `${data.company} · ${data.title}\n${data.url}\nDraft ${data.version}` +
     (data.requisition ? ` · Requisition ${data.requisition}` : '') + (data.document ? ` · ${data.document}.pdf` : '');
-  if (['https://jobsearch.example.invalid', 'http://127.0.0.1:8731', 'http://127.0.0.1:8732'].includes(url.origin)
+  if ((await workbenches()).includes(url.origin)
       && /^\/applications\/\d+\/$/.test(url.pathname)) {
-    const data = await run(tab, () => {
+    const data = await run(tab, expected => {
+      if (location.href !== expected) return {error: 'The draft changed. Reopen the extension.'};
       const tracker = document.getElementById('dashboard-job');
       if (tracker) return {...JSON.parse(tracker.textContent), tracking: true};
       const packet = document.getElementById('saved-handoff');
       const identity = document.getElementById('destination-review');
       if (!packet && identity) return {...JSON.parse(identity.textContent), reviewOnly: true};
       return packet ? JSON.parse(packet.textContent) : {error: 'Save the draft and check the destination first.'};
-    });
+    }, tab.url);
     if (data.tracking) {
       $('#summary').textContent = `${data.company} · ${data.title}`;
       $('#dashboard').hidden = false;

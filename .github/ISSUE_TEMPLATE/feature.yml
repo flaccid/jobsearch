@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an improvement to a JobSearch workflow.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [roadmap](https://github.com/flaccid/jobsearch/blob/main/ROADMAP.md) and existing issues first.
+        Use fictional examples only. Keep application submission manual.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Where does the current workflow get in your way?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would success look like?
+      description: Give an example with a starting point, an action and an observable result.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data and permissions
+      description: Would this need new browser permissions, external services or access to private documents? What should stay local?

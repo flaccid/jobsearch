@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>JobSearch settings</title>
+<style>
+  body { max-width: 42em; margin: 3em auto; padding: 1em; font: 16px/1.5 system-ui; }
+  input, button { font: inherit; padding: .4em; }
+  input { display: block; width: 95%; margin: .5em 0 1em; }
+</style>
+<h1></h1>
+<p>Enter only the origin of your trusted JobSearch workbench, including any port.
+Use HTTPS, or HTTP on 127.0.0.1 or localhost.</p>
+<p id="defaults"></p>
+<form>
+  <label>Workbench URL <input id="origin" placeholder="https://jobs.example.org" required></label>
+  <button disabled>Save</button>
+  <button type="button" id="reset" disabled>Restore defaults</button>
+</form>
+<p id="status" role="status"></p>
+<script src="config.js"></script>
+</html>

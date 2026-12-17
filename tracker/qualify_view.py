@@ -47,7 +47,7 @@ def capture_extension(request):
         raise PermissionDenied
     archive = io.BytesIO()
     with ZipFile(archive, "w") as bundle:
-        for name in ("manifest.json", "capture.js", "deliver.js"):
+        for name in ("manifest.json", "capture.js", "deliver.js", "options.html", "config.js"):
             bundle.write(Path(__file__).with_name("browser_capture") / name, name)
     archive.seek(0)
     return FileResponse(archive, as_attachment=True, filename="jobsearch-qualify.zip")

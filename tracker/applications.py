@@ -494,7 +494,8 @@ def application_extension(request):
         raise PermissionDenied
     stream = BytesIO()
     with ZipFile(stream, "w") as archive:
-        for filename in ("manifest.json", "popup.html", "popup.js", "adapter.js", "letter.js", "signals.js", "watch.js"):
+        for filename in ("manifest.json", "popup.html", "popup.js", "adapter.js", "letter.js",
+                         "signals.js", "watch.js", "options.html", "config.js"):
             archive.write(Path(__file__).with_name("apply_extension") / filename, filename)
     stream.seek(0)
     return FileResponse(stream, as_attachment=True, filename="jobsearch-prefill.zip")

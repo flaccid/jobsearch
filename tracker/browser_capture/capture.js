@@ -1,4 +1,20 @@
-const qualify = "http://127.0.0.1:8732/tracker/opportunity/qualify/";
+importScripts("config.js", "deliver.js");
+const qualifyPath = "/tracker/opportunity/qualify/";
+
+async function destination() {
+  const [origin] = await workbenches();
+  if (await chrome.permissions.contains(hostAccess(origin))) return origin + qualifyPath;
+}
+
+// Only tabs with host access expose their URL. Never inject on another port or path.
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (change.status !== "complete" || !tab.url || new URL(tab.url).pathname !== qualifyPath) return;
+  destination().then(qualify => {
+    const url = new URL(tab.url);
+    if (url.origin + url.pathname !== qualify) return;
+    return chrome.scripting.executeScript({target: {tabId}, func: deliver, args: [tab.url]});
+  }).catch(() => {}); // The tab may have closed or lost site access.
+});
 
 // Runs only when the user clicks the extension on a LinkedIn job detail tab.
 async function readPosting() {
@@ -122,6 +138,8 @@ async function readPosting() {
 }
 
 chrome.action.onClicked.addListener(async (tab) => {
+  const qualify = await destination().catch(() => null);
+  if (!qualify) return chrome.runtime.openOptionsPage();
   const url = new URL(tab.url || qualify);
   if (!["www.linkedin.com", "au.linkedin.com", "linkedin.com"].includes(url.hostname) || url.protocol !== "https:") {
     await chrome.tabs.create({url: qualify});
@@ -147,17 +165,18 @@ chrome.action.onClicked.addListener(async (tab) => {
   const now = Date.now();
   const entries = await chrome.storage.session.get(null);
   await chrome.storage.session.remove(Object.keys(entries).filter(key => entries[key].expires <= now));
-  await chrome.storage.session.set({[token]: {posting, expires: now + 600000}});
+  await chrome.storage.session.set({[token]: {posting, qualify, expires: now + 600000}});
   await chrome.tabs.create({url: qualify + "?capture=" + token});
 });
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (!sender.url?.startsWith(qualify + "?capture=") ||
-      new URL(sender.url).searchParams.get("capture") !== message.token) return;
-  chrome.storage.session.get(message.token).then(async (entries) => {
+  if (sender.frameId !== 0 || !sender.tab || !/^[a-f0-9-]{36}$/.test(message?.token)) return;
+  destination().then(async qualify => {
+    if (!qualify || sender.url !== qualify + "?capture=" + message.token) return reply(null);
+    const entries = await chrome.storage.session.get(message.token);
     const entry = entries[message.token];
     await chrome.storage.session.remove(message.token);
-    reply(entry?.expires > Date.now() ? entry.posting : null);
-  });
+    reply(entry?.qualify === qualify && entry.expires > Date.now() ? entry.posting : null);
+  }).catch(() => reply(null));
   return true;
 });
