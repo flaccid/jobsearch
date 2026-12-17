@@ -29,7 +29,7 @@ async function test() {
     const rights = 'Are you currently legally authorised to work in Australia?';
     const sponsor = 'Will you require employment sponsorship in the future?';
     const answers = `${rights} Yes.\n${sponsor} No.\nSMS updates about this Fictional application: Yes, I consent.`;
-    await ctx.route('**/*', r => {
+    await ctx.route(/^https?:/, r => {
       const url = r.request().url();
       if (url === workday) return r.fulfill({contentType:'text/html', body:`<h2>My Experience</h2>
         <h3>Work Experience 1</h3><label>Title<input id="workExperience-1--jobTitle" value="Engineer"></label>
@@ -110,7 +110,6 @@ async function test() {
       };
     }
     await src.goto(source);
-    const p = await popup(src);
     const waitFor = selector => `new Promise(resolve => {
       function check() {
         if (document.querySelector('${selector}')) resolve(document.body.innerText);
@@ -118,6 +117,16 @@ async function test() {
       }
       check();
     })`;
+    const before = await popup(src);
+    assert.match(await before(waitFor('#status:not(:empty)')), /No packet staged/);
+    const options = await ctx.newPage();
+    await options.goto(`chrome-extension://${id}/options.html`);
+    assert.match(await options.innerText('#defaults'), /127\.0\.0\.1:8732.*127\.0\.0\.1:8731/);
+    await options.fill('#origin', new URL(source).origin + '/');
+    await options.click('button:first-of-type');
+    await options.waitForSelector('#status:text("Saved.")');
+    await options.close();
+    const p = await popup(src);
     assert.match(await p(waitFor('#stage:not([hidden]), #status:not(:empty)')), /Stage saved packet/);
     const stage = `async () => {
       let requested;

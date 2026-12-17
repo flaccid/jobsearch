@@ -284,7 +284,8 @@
           <p>Confirm split names and reusable answers in the <a href="{% url 'contacts' %}" target="_blank" rel="noopener">answer bank</a>.
             Choose whether to include them when staging.</p>
           {% if portal == "Rippling" %}<p>Upload the CV first, wait for parsing, then recheck empty fields. The extension can attach the letter as DOCX.</p>{% endif %}
-          <p><a href="{% url 'application_extension' %}">Download Chrome/Edge prefill extension</a>. Extract, load unpacked, then open the extension on this page to stage the saved packet for ten minutes. Re-stage after edits.</p>
+          <p><a href="{% url 'application_extension' %}">Download Chrome/Edge prefill extension</a>. Extract and load unpacked in Developer mode. Review &amp; Prefill trusts <code>http://127.0.0.1</code> on ports 8732 and 8731 by default. For another workbench, open Workbench settings in the popup and save this site’s trusted origin (scheme, host and port only).</p>
+          <p>Open the extension on this page to stage the saved packet for ten minutes. Keep this tab open. Re-stage after edits.</p>
           <p>The form opens in a new tab. Open the extension there, review the fields and select saved attachments. Prefill can trigger site autosave. Check uploads and parsed details before submitting manually.</p>
           <p>After a confirmation, look for a ✓ on the extension. Open it to review and record the submission. If detection misses, record it here manually.</p>
         </details>

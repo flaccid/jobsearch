@@ -7,9 +7,34 @@ A self-hosted Django workbench for finding jobs, reviewing eligibility, preparin
 
 **Submission is manual.** Saving a draft, recording a receipt or changing a stage never sends an application.
 
+[Screenshots](#screenshots) · [Production deployment](docs/production.md) · [Roadmap](ROADMAP.md) · [Issues](https://github.com/flaccid/jobsearch/issues) · [Releases](https://github.com/flaccid/jobsearch/releases)
+
+## Docker Compose quick start
+
+With Git and Docker Compose installed:
+
+```sh
+git clone https://github.com/flaccid/jobsearch.git
+cd jobsearch
+docker compose up --build --wait
+docker compose exec web python manage.py createsuperuser
+```
+
+Open <http://127.0.0.1:8732/> and sign in. No external accounts or API keys are required. `docker compose down` stops the app and keeps your data. See the [Compose guide](docs/compose.md) for ports, updates and backups.
+
+## Screenshots
+
+These examples use fictional application data. Select an image to see it at full size.
+
+| Track opportunities by status and source | Triage roles by stage, priority and pay |
+| --- | --- |
+| [![Overview of 40 opportunities grouped by status and source](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Opportunity list filtered to roles needing triage](docs/screenshots/opportunities.png)](docs/screenshots/opportunities.png) |
+| **Compare ranked matches and eligibility** | **Rehearse with sample materials** |
+| [![Ranked roles with matching skills and advertised salaries](docs/screenshots/ranked-matches.png)](docs/screenshots/ranked-matches.png) | [![Practice application with a draft letter and suggested career examples](docs/screenshots/rehearsal.png)](docs/screenshots/rehearsal.png) |
+
 ## Local quick start
 
-Use Python 3.11 on Linux. Run these commands in the checkout:
+To run without Docker, use Python 3.11 on Linux:
 
 ```sh
 git clone https://github.com/flaccid/jobsearch.git
@@ -23,6 +48,8 @@ python3.11 -m venv .venv
 .venv/bin/python manage.py runserver 127.0.0.1:8732
 ```
 
+## First steps
+
 Open <http://127.0.0.1:8732/>. Try **Rehearse** with fictional data. Add an opportunity manually or use **Qualify** to review a supported job URL before importing it. **Materials** stores your reviewed résumé and CV. Open **Apply** to review a draft, select a PDF, edit the letter and save answers.
 
 - To tailor a saved draft, upload a job-specific résumé, compare the extracted text and inspect both PDFs. Approving a variant changes only this job. Earlier versions remain private.
@@ -33,7 +60,7 @@ Open <http://127.0.0.1:8732/>. Try **Rehearse** with fictional data. Add an oppo
 
 Use one trusted operator per installation. Opportunities and review decisions are shared among authorized staff. Career documents, application packets and contact profiles are private to their owner in the UI. Anyone with filesystem access to the database can read them.
 
-`JOB_SEARCH_DATA` defaults to `~/.local/share/job-search`. Keep it outside the checkout on private storage. It includes the SQLite database, session signing secret and local backups. Never publish it or attach live data to bug reports.
+`JOB_SEARCH_DATA` defaults to `~/.local/share/job-search` for Python and `/data` in Docker. Keep it outside the checkout on private storage. It includes the SQLite database, session signing secret and local backups. Never publish it or attach live data to bug reports. For Docker, use the [Compose backup instructions](docs/compose.md#export-a-database-backup). For Python:
 
 ```sh
 snapshot=$(.venv/bin/python manage.py backup)
@@ -45,9 +72,12 @@ Keep an independently recoverable off-machine copy. `python -m tracker.offsite -
 ## Optional integrations
 
 - Search and scheduled imports are not required. `manage.py help import_jobspy` and `manage.py help pilot_sources` describe the commands. Review provider terms, licensing, expiry and rate limits before enabling network access. Missing results do not prove a listing has expired.
-- In Chromium developer mode, **Load unpacked** from `tracker/browser_capture` for LinkedIn qualification or `tracker/apply_extension` for application review. The default workbench is local. For a private HTTPS deployment, configure your own trusted origin in the capture manifest, capture script and review popup, then reload. Only use permitted forms. Prefill can trigger autosave or uploads. SEEK Apply, LinkedIn Easy Apply and Workday checklists are read-only and based on synthetic fixtures.
+- [Configure the Chromium extensions](docs/extension.md) for LinkedIn qualification or application review. Choose your local or HTTPS workbench without editing source. Only use permitted forms. Prefill can trigger autosave or uploads. SEEK Apply, LinkedIn Easy Apply and Workday checklists are read-only and based on synthetic fixtures.
 - Drafting uses local templates by default. Optional model calls can disclose selected job and career evidence to a provider. Preview and review each request.
-- The development server is for loopback use. For deployment, use the supplied Dockerfile, a private writable `/data` volume for UID 10001, HTTPS at a trusted reverse proxy, and `JOB_SEARCH_HOST` set to the external hostname. Run a single replica for SQLite. Do not expose the optional internal services to the internet.
+
+## Production
+
+[Deploy directly from a public Git revision](docs/production.md) with Docker Compose, automatic HTTPS and private persistent storage. The local quick starts are for loopback use.
 
 ## Development
 
@@ -60,9 +90,9 @@ Keep an independently recoverable off-machine copy. `python -m tracker.offsite -
 
 For the optional browser suite install Node.js and `npm install --no-save --no-package-lock playwright@1.66.0`, run `npx playwright install chromium`, then set `JOBSEARCH_BROWSER_TEST=1` for the test command. Install `age` and `rclone` for the encrypted backup test. The lost-response sending exercise uses a fictional employer on loopback only.
 
-Exercise the unpacked extension with `CHROME_PATH=$(node -p "require('playwright').chromium.executablePath()") node tests/popup.cjs`. This uses an isolated profile with intercepted fixtures.
+Run the [Chromium checks for both unpacked extensions](docs/extension.md#browser-checks) with isolated profiles and intercepted fixtures.
 
-See [Contributing](CONTRIBUTING.md) for the review workflow and [Security](SECURITY.md) for private reporting. Use fictional fixtures, never applicant information or production logs.
+See [Contributing](CONTRIBUTING.md) for the review workflow, [Releases](docs/releases.md) for packaging and verification, and [Security](SECURITY.md) for private reporting. Use fictional fixtures, never applicant information or production logs.
 
 ## License
 

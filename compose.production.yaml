@@ -1,0 +1,41 @@
+name: jobsearch-production
+
+services:
+  web:
+    build:
+      context: "https://github.com/flaccid/jobsearch.git#${JOB_SEARCH_REVISION:?Set the full public Git commit SHA}"
+      labels:
+        org.opencontainers.image.revision: "${JOB_SEARCH_REVISION}"
+    environment:
+      JOB_SEARCH_HOST: "${JOB_SEARCH_HOST:?Set the public DNS hostname}"
+    volumes:
+      - type: bind
+        source: "${JOB_SEARCH_STORAGE:?Set an absolute private data directory}"
+        target: /data
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8731/login/', timeout=4).close()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  proxy:
+    image: caddy:2-alpine
+    command: ["caddy", "reverse-proxy", "--from", "${JOB_SEARCH_HOST}", "--to", "web:8731"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificates:/data
+      - config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  certificates:
+  config:
