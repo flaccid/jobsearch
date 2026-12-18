@@ -57,6 +57,16 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 EMAIL_IMPORT_ENABLED = False
 LIVE_FEEDS = os.environ.get("JOB_SEARCH_LIVE_FEEDS") == "1"
 GREENHOUSE_IMPORT_ENABLED = LIVE_FEEDS
+JOBSPY_SITES = tuple(dict.fromkeys(s.strip() for s in os.environ.get(
+    "JOB_SEARCH_JOBSPY_SITES", "").split(",") if s.strip()))
+if set(JOBSPY_SITES) - {"seek", "linkedin"}:
+    raise ValueError("JOB_SEARCH_JOBSPY_SITES accepts seek and linkedin.")
+ASHBY_BOARDS = json.loads(os.environ.get("JOB_SEARCH_ASHBY_BOARDS", "{}"))
+if not isinstance(ASHBY_BOARDS, dict) or not all(
+    slug.isascii() and slug.replace("-", "").isalnum() and isinstance(name, str) and name.strip()
+    for slug, name in ASHBY_BOARDS.items()
+):
+    raise ValueError("JOB_SEARCH_ASHBY_BOARDS must map board slugs to company names.")
 # Optional OpenAI-compatible chat completions endpoint. No provider by default.
 DRAFT_ENDPOINT = os.environ.get("JOB_SEARCH_DRAFT_ENDPOINT", "")
 DRAFT_MODEL = os.environ.get("JOB_SEARCH_DRAFT_MODEL", "")

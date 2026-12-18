@@ -16,6 +16,32 @@ from .models import Application, CareerRelease, EmployerBoard, Opportunity
 
 
 class SourcePilotTests(TestCase):
+    @patch.object(pilot, "sleep")
+    @patch.object(pilot, "fetch")
+    def test_ashby_uses_listed_roles_and_secondary_locations(self, fetch, sleep):
+        posting = dict(id="abc", title="Platform Engineer", location="Singapore", isListed=True,
+                       jobUrl="https://jobs.ashbyhq.com/example/abc", employmentType="FullTime",
+                       workplaceType="Remote", publishedAt=self.now.isoformat(),
+                       descriptionPlain="Permanent role. Fully remote in Australia.",
+                       secondaryLocations=[{"location": "Sydney", "address": None}])
+        fetch.return_value.json.return_value = {"jobs": [posting, dict(posting, isListed=False)]}
+        with self.settings(ASHBY_BOARDS={"example": "Example"}):
+            job, = pilot.ashby()
+        self.assertTrue(job["au"])
+        self.assertEqual(job["company"], "Example")
+        self.assertEqual(pilot.assess(job, self.now), "review")
+
+    @patch.dict("os.environ", ADZUNA_APP_ID="test", ADZUNA_APP_KEY="test")
+    @patch.object(pilot, "QUERIES", ("Cloud Engineer",))
+    @patch.object(pilot, "sleep")
+    @patch.object(pilot, "fetch")
+    def test_adzuna_bounds_recovery_after_missed_runs(self, fetch, sleep):
+        from datetime import timedelta
+        fetch.return_value.json.return_value = {"results": []}
+        for gap, expected in [(1, 3), (8, 9), (90, 60)]:
+            list(pilot.adzuna(self.now.date() - timedelta(days=gap)))
+            self.assertEqual(fetch.call_args.kwargs["max_days_old"], expected)
+
     @patch.dict("os.environ", ADZUNA_APP_ID="test", ADZUNA_APP_KEY="test")
     @patch.object(pilot, "QUERIES", ("Cloud Engineer",))
     @patch.object(pilot, "sleep")

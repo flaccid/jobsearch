@@ -135,7 +135,7 @@ class Listing(models.Model):
             return f"{provider} (email alert)"
         if method == "feed":
             return {"adzuna": "Adzuna AU", "himalayas": "Himalayas", "lever": "Lever employer listings",
-                    "greenhouse": "Greenhouse employer discovery"}.get(site, site)
+                    "ashby": "Ashby employer listings", "greenhouse": "Greenhouse employer discovery"}.get(site, site)
         employer = {"gitlab": "GitLab", "elastic": "Elastic"}.get(board, board)
         return f"{employer} (Greenhouse employer board)"
 
@@ -328,3 +328,16 @@ class ImportRun(models.Model):
     counts = models.JSONField(default=dict)
     outcomes = models.JSONField(default=dict, blank=True, help_text="LinkedIn posting ID → outcome for this search.")
     error = models.TextField(blank=True)
+
+    @classmethod
+    def source_checks(cls):
+        sources = []
+        if settings.LIVE_FEEDS:
+            sources.extend(["feed:lever", "feed:himalayas", "feed:adzuna", "feed:greenhouse"])
+            if settings.ASHBY_BOARDS:
+                sources.append("feed:ashby")
+            sources.extend(EmployerBoard.objects.filter(status="active").order_by("company").values_list("slug", flat=True))
+        sources.extend(f"jobspy:{site}" for site in settings.JOBSPY_SITES)
+        ids = cls.objects.filter(board__in=sources).values("board").annotate(last=models.Max("pk")).values("last")
+        latest = {run.board: run for run in cls.objects.filter(pk__in=ids).only("board", "finished", "error")}
+        return {source: latest.get(source) for source in sources}

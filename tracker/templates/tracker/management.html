@@ -24,7 +24,7 @@
 <div class="admin-grid">
   <section class="overview-panel admin-sources">
     <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search and sources</h2>
-    <a href="{% url 'search_settings' %}"><strong>Search settings</strong>See scheduled searches and how jobs qualify.</a>
+    <a href="{% url 'search_settings' %}"><strong>Search settings</strong>Check coverage, search manually and see how jobs qualify.</a>
     {% if perms.tracker.view_employerboard %}
       <a href="{{ watchlist }}"><strong>Employer watchlist</strong>Review suggested employers and manage Greenhouse boards.</a>
       {% if perms.tracker.view_opportunity %}

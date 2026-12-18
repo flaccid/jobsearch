@@ -91,6 +91,7 @@ class NavigationTests(TestCase):
 
 
 class ProductionSourceTests(TestCase):
+    @override_settings(JOBSPY_SITES=("seek",))
     def test_blocked_seek_pauses_only_that_source_and_shows_partial_coverage(self):
         from datetime import timedelta
         from django.utils import timezone
@@ -172,10 +173,10 @@ class ProductionSourceTests(TestCase):
 
         for board in ("seek", "linkedin"):
             requests = list(searches(board))
-            self.assertEqual(sum(p["results_wanted"] for p in requests), 1000)
+            self.assertEqual(sum(p["results_wanted"] for p in requests), 80)
             self.assertEqual(len(requests), 8)
             for params in requests:
-                self.assertEqual(params["hours_old"], 60 * 24)
+                self.assertEqual(params["hours_old"], 3 * 24)
                 self.assertTrue(re.search(settings.JOB_TITLE_PATTERN, params["search_term"]))
         partial = pd.DataFrame([{"job_url": "https://www.linkedin.com/jobs/view/123/",
                                  "title": "Forward Deployed AI Engineer – Permanent, Fully Remote"}])
@@ -228,10 +229,46 @@ class ProductionSourceTests(TestCase):
         self.assertEqual(work_filter("linkedin", row, "Permanent position; support remote servers"), "filtered_remote")
         self.assertIsNone(work_filter("linkedin", row, "Permanent role, fully remote in Australia"))
 
+    @override_settings(JOBSPY_SITES=(), LIVE_FEEDS=True, GREENHOUSE_IMPORT_ENABLED=False)
     @patch("tracker.management.commands.refresh_jobs.call_command")
-    def test_refresh_only_scrapes_jobspy_and_discovers_board_metadata(self, call):
+    def test_refresh_uses_feeds_without_jobspy_or_mail(self, call):
         call_command("refresh_jobs")
-        self.assertEqual([args.args[0] for args in call.call_args_list], ["import_jobspy", "discover_boards"])
+        self.assertEqual([args.args[0] for args in call.call_args_list], ["discover_boards", "pilot_sources"])
+        with self.settings(JOBSPY_SITES=("seek",)):
+            call_command("refresh_jobs")
+        call.assert_any_call("import_jobspy", site=["seek"])
+
+    def test_incremental_search_resumes_without_repeating_completed_terms(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        import pandas as pd
+        from .models import ImportRun
+
+        now = timezone.now()
+        for days, query in [(0, "DevOps Engineer"), (6, "Platform Engineer"), (90, "Cloud Engineer")]:
+            ImportRun.objects.create(board="jobspy:seek", finished=now - timedelta(days=days),
+                                     counts={"query": query, "scheduled": True})
+        with patch("tracker.management.commands.import_jobspy.scrape_jobs", return_value=pd.DataFrame()) as scrape:
+            call_command("import_jobspy", site=["seek"])
+            call_command("import_jobspy", site=["seek"])
+        calls = {c.kwargs["search_term"]: c.kwargs["hours_old"] for c in scrape.call_args_list}
+        self.assertEqual(scrape.call_count, 7)
+        self.assertNotIn("DevOps Engineer", calls)
+        self.assertEqual(calls["Platform Engineer"], 7 * 24)
+        self.assertEqual(calls["Cloud Engineer"], 60 * 24)
+
+    @override_settings(LIVE_FEEDS=True, JOBSPY_SITES=())
+    def test_coverage_distinguishes_failed_feeds_and_manual_searches(self):
+        from django.utils import timezone
+        from .models import ImportRun
+        self.client.force_login(get_user_model().objects.create_superuser("reviewer"))
+        ImportRun.objects.create(board="feed:lever", finished=timezone.now(), error="private diagnostic")
+        page = self.client.get(reverse("search_settings"))
+        self.assertContains(page, "Incomplete")
+        self.assertContains(page, "Scheduled JobSpy searches: off")
+        self.assertContains(page, "Search LinkedIn for Platform Engineer")
+        self.assertNotContains(page, "private diagnostic")
+        self.assertContains(self.client.get(reverse("admin:index")), "Lever employer listings")
 
     @patch("tracker.management.commands.discover_boards.urlopen")
     def test_suggestion_preserves_review_decision(self, fetch):
@@ -280,7 +317,7 @@ class ImportTests(TestCase):
         from .management.commands.import_greenhouse import snapshot
 
         self.client.force_login(get_user_model().objects.create_superuser("reviewer"))
-        raw = {"id": 1, "title": "Engineer", "absolute_url": "https://example.org/job/1",
+        raw = {"id": 1, "title": "Engineer", "absolute_url": "http://example.org/job/1",
                "location": {"name": "Australia"},
                "content": "&lt;h2&gt;Requirements&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Linux&lt;/li&gt;&lt;/ul&gt;"}
         fields = snapshot(raw, "Example")

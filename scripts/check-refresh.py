@@ -31,6 +31,10 @@ def coverage(log, provider):
     prefix = f"jobspy:{provider}: "
     lines = [line[len(prefix):] for line in log.splitlines() if line.startswith(prefix)]
     searches = sum(line.startswith("{'new': ") for line in lines)
+    if lines == ["scheduled searches disabled"]:
+        return "manual only (scheduled searches disabled)"
+    if lines == ["already searched today"]:
+        return "already searched today (no new requests)"
     if any("24-hour provider cooldown" in line or "incomplete coverage" in line for line in lines):
         return f"incomplete (cooldown), {searches} attempted"
     if not searches:
