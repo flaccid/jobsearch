@@ -317,7 +317,7 @@ class ImportTests(TestCase):
         from .management.commands.import_greenhouse import snapshot
 
         self.client.force_login(get_user_model().objects.create_superuser("reviewer"))
-        raw = {"id": 1, "title": "Engineer", "absolute_url": "https://example.org/job/1",
+        raw = {"id": 1, "title": "Engineer", "absolute_url": "http://example.org/job/1",
                "location": {"name": "Australia"},
                "content": "&lt;h2&gt;Requirements&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Linux&lt;/li&gt;&lt;/ul&gt;"}
         fields = snapshot(raw, "Example")

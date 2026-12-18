@@ -19,6 +19,9 @@ from tracker.pilot import assess
 
 def snapshot(raw, company):
     url = raw["absolute_url"]
+    # Some employer boards still advertise their HTTPS careers page as HTTP.
+    if url.startswith("http://"):
+        url = "https://" + url[len("http://"):]
     URLValidator(schemes=["https"])(url)
     title = raw["title"].strip()
     if not title or not raw["id"]:
