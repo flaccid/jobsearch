@@ -2,7 +2,8 @@
 
 **Administration → Search settings** shows the latest source attempts and links to
 search SEEK and LinkedIn in your browser. The links open searches for each
-role family; they don't import results. Use **Add opportunity** to track a role.
+role family; they don't import results. Use **Discovery** to [review LinkedIn results in batches](linkedin-review.md)
+or **Add opportunity** to track a role.
 No mailbox connection, browser cookies or proxy are needed.
 
 ## Employer boards and feeds

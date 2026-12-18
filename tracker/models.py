@@ -1,4 +1,5 @@
 from base64 import b64encode
+from uuid import uuid4
 
 from django.conf import settings
 from django.core.validators import RegexValidator
@@ -319,6 +320,14 @@ class AdScreenshot(models.Model):
     backfilled = models.BooleanField()
     sha256 = models.CharField(max_length=64)
     png = models.BinaryField()
+
+
+class DiscoveryBatch(models.Model):
+    """One private, replaceable review per operator; never store raw HTML or credentials."""
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    token = models.UUIDField(default=uuid4)
+    created = models.DateTimeField(auto_now=True)
+    payload = models.JSONField()
 
 
 class ImportRun(models.Model):

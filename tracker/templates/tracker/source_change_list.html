@@ -4,6 +4,7 @@
 {% if cl.queues %}
 <nav class="opportunity-queues" aria-label="Opportunity queues">
   <a href="{% url 'ranked_jobs' %}">Ranked matches</a>
+  <a href="{% url 'discovery' %}">Discovery</a>
   {% for queue in cl.queues %}
     <a href="{{ queue.url }}"{% if queue.selected %} aria-current="page"{% endif %}>
       {{ queue.label }} <span>{{ queue.count }}</span>

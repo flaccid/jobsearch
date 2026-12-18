@@ -2,7 +2,10 @@ from django.core.management import call_command
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from tracker.models import EmployerBoard
+from django.utils import timezone
+
+from tracker.discovery import REVIEW_TIME
+from tracker.models import DiscoveryBatch, EmployerBoard
 from tracker.job_search import PROVIDERS
 
 
@@ -10,6 +13,7 @@ class Command(BaseCommand):
     help = "Refresh monitored employer boards, discovery searches and watchlist suggestions."
 
     def handle(self, **options):
+        DiscoveryBatch.objects.filter(created__lte=timezone.now() - REVIEW_TIME).delete()
         failures = []
         boards = EmployerBoard.objects.filter(status="active") if settings.GREENHOUSE_IMPORT_ENABLED else []
         for board in boards:

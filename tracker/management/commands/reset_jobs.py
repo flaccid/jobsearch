@@ -4,7 +4,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from tracker.models import Application, ImportRun, Listing, Opportunity
+from tracker.models import Application, DiscoveryBatch, ImportRun, Listing, Opportunity
 
 
 class Command(BaseCommand):
@@ -27,4 +27,5 @@ class Command(BaseCommand):
             Listing.objects.all().delete()
             Opportunity.objects.all().delete()
             ImportRun.objects.all().delete()
+            DiscoveryBatch.objects.all().delete()
         self.stdout.write("Reset complete. Run manage.py refresh_jobs to repopulate.")
