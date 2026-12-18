@@ -73,6 +73,39 @@ async function test() {
     assert.equal(await page.innerText('#extension-status'), '');
     await preview.reload();
     await preview.waitForSelector('#capture-status:text("Capture expired")');
+    async function seekCapture(url, html) {
+      await job.goto(url);
+      await job.setContent(html);
+      await job.bringToFront();
+      await worker.evaluate(() => {
+        self.opened = new Promise(resolve => { chrome.tabs.create = ({url}) => resolve(url); });
+      });
+      const tabs = await cdp.send('Target.getTargets', {filter: [{type:'tab'}]});
+      const target = tabs.targetInfos.find(t => t.url === url);
+      await cdp.send('Extensions.triggerAction', {id, targetId: target.targetId});
+      const opened = await worker.evaluate(() => Promise.race([
+        self.opened, new Promise((_, reject) => setTimeout(() => reject(Error('Missing SEEK preview')), 5000))
+      ]));
+      assert.ok(opened.startsWith(origin + qualify + '?capture='), opened);
+      await preview.goto(opened);
+    }
+    const seekAd = `<h1 data-automation="job-detail-title">Platform Engineer</h1>
+      <div data-automation="advertiser-name">Example</div>
+      <span data-automation="job-detail-location">Melbourne VIC (Remote)</span>
+      <span data-automation="job-detail-work-type">Full time</span>
+      <div data-automation="job-detail-salary">$160,000</div>
+      <div data-automation="jobAdDetails">Fully remote. Permanent role.</div>`;
+    await seekCapture('https://www.seek.com.au/job/456?ref=tracking', seekAd);
+    await preview.waitForSelector('form[data-sent=yes]');
+    assert.equal(await preview.inputValue('[name=url]'), 'https://www.seek.com.au/job/456');
+    assert.equal(await preview.inputValue('[name=company]'), 'Example');
+    assert.equal(await preview.inputValue('[name=job_type]'), 'Full time');
+    assert.match(await preview.inputValue('[name=description]'), /\$160,000.*Permanent/);
+    await seekCapture('https://www.seek.com.au/platform-jobs?jobId=789', `<div data-job-id="456">${seekAd}</div>`);
+    await preview.waitForSelector('#capture-status:text("Incomplete capture")');
+    assert.equal(await preview.inputValue('[name=url]'), 'https://www.seek.com.au/job/789');
+    assert.equal(await preview.inputValue('[name=title]'), '');
+    assert.equal(await preview.locator('form[data-sent=yes]').count(), 0);
     await options.click('#reset');
     await options.waitForSelector('button:enabled');
     assert.equal(await options.inputValue('#origin'), local);

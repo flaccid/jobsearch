@@ -18,7 +18,7 @@ Qualifier needs ongoing access to the workbench host to deliver a posting in a n
 
 ## Use
 
-- **Qualifier:** Open a LinkedIn job, expand its description and click Qualifier. Check the preview before importing. If details are missing, select the description and retry. Captured text is held in browser session storage for a one-use handoff valid for ten minutes.
+- **Qualifier:** Open an individual SEEK Australia (Qualifier 1.2.0+) or LinkedIn job, expand its description and click Qualifier. Check the preview before importing. If details are missing, select the description and retry. For SEEK search results, use **Open job** if the selected ad cannot be identified safely. Captured text is held in browser session storage for a one-use handoff valid for ten minutes.
 - **Review & Prefill:** Save the draft with a verified destination. On the saved application page, click the extension, choose whether to include confirmed answers and stage the packet. Keep that tab open. Within ten minutes, click the extension on the employer form and verify the job and fields. Only use permitted forms. Filling can trigger autosave and attachments may upload immediately. Check the result and submit manually. Re-stage after edits. Review & Prefill uses click-granted tab access; it needs no permanent employer host permissions.
 
 ## Browser checks

@@ -11,9 +11,20 @@ async function deliver(expected) {
   const posting = await chrome.runtime.sendMessage({token});
   if (location.href !== expected) return;
   if (!posting) {
-    document.querySelector("#capture-status").textContent = "Capture expired. Click the extension again on the LinkedIn job.";
+    document.querySelector("#capture-status").textContent = "Capture expired. Click the extension again on the job tab.";
     return;
   }
   for (const [key, value] of Object.entries(posting)) form.elements.namedItem(key).value = value;
+  if (!posting.title || !posting.description || !form.checkValidity()) {
+    const status = document.querySelector("#capture-status");
+    status.textContent = "Incomplete capture. Fill in missing details below or open the individual posting and retry: ";
+    const link = document.createElement("a");
+    link.href = posting.url;
+    link.textContent = "Open job";
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    status.append(link);
+    return;
+  }
   form.requestSubmit(form.querySelector("button"));
 }
