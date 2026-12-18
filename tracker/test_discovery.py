@@ -1,6 +1,8 @@
 import json
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
@@ -121,14 +123,20 @@ class DiscoveryTests(TestCase):
             run(*args)
         self.assertEqual(Listing.objects.count(), 1)
 
+    @patch("tracker.linkedin_feed.balance", return_value=350)
     @patch("tracker.linkedin_feed.requests.post")
-    def test_api_budget_and_untrusted_urls(self, post):
-        response = Mock(status_code=200)
+    def test_api_budget_and_untrusted_urls(self, post, balance):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "state.json"
+        response = Mock(status_code=200, headers={})
         response.json.return_value = {"data": [
-            {"job_title": "Platform Engineer", "company": "Example", "source_url": ad(1)["url"]},
-            {"source_url": "https://unrelated.invalid/1"}], "metadata": {"total_results": 45}}
+            {"id": 11, "job_title": "Platform Engineer", "company": "Example", "source_url": ad(1)["url"]},
+            {"id": 12, "source_url": "https://unrelated.invalid/1"}], "metadata": {"total_results": 45}}
         post.return_value = response
-        data = collect("private-key", 3, 1)
+        data = collect("private-key", 3, 1, path)
+        self.assertEqual(data["credits_left"], 348)
+        self.assertEqual(post.call_args.kwargs["json"]["limit"], 10)
         self.assertEqual(post.call_count, 1)
         self.assertEqual(post.call_args.kwargs["json"]["job_title_or"], list(QUERIES))
         self.assertTrue(data["truncated"])
@@ -136,4 +144,54 @@ class DiscoveryTests(TestCase):
         self.assertNotIn("private", json.dumps(data))
         response.status_code = 429
         with self.assertRaisesRegex(ValueError, "HTTP 429"):
-            collect("private-key", 3, 1)
+            collect("private-key", 3, 1, path)
+        self.assertEqual(post.call_args.kwargs["json"]["limit"], 8)
+        self.assertEqual(post.call_args.kwargs["json"]["job_id_not"], [11, 12])
+        self.assertNotIn("private-key", path.read_text())
+        self.assertEqual(json.loads(path.read_text())["last"], data)
+
+    @patch("tracker.linkedin_feed.requests.get")
+    @patch("tracker.linkedin_feed.requests.post")
+    def test_provider_budget_and_checkpoint(self, post, get):
+        get.return_value = Mock(status_code=200)
+        get.return_value.json.return_value = {"credits_left": 2}
+        post.return_value = Mock(status_code=200, headers={"X-Credits-Charged": "1", "X-Credits-Remaining": "1"})
+        post.return_value.json.return_value = {"data": [{"id": 44, "url": ad(1)["url"]}]}
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "state.json"
+            first = collect("key", 3, 1, path)
+            self.assertEqual(post.call_args.kwargs["json"]["limit"], 2)
+            self.assertEqual(first["credits_left"], 1)
+            post.side_effect = TimeoutError()
+            with self.assertRaises(TimeoutError):
+                collect("key", 3, 1, path, daily_limit=2)
+            filters = post.call_args.kwargs["json"]
+            self.assertEqual(filters["limit"], 1)
+            self.assertEqual(filters["discovered_at_gte"], first["fetched_at"])
+            with self.assertRaisesRegex(ValueError, "Daily limit"):
+                collect("key", 3, 1, path, daily_limit=2)
+            self.assertEqual(post.call_count, 2)
+
+    @patch("tracker.linkedin_feed.balance", return_value=350)
+    @patch("tracker.linkedin_feed.requests.post")
+    def test_next_day_drains_capped_results_before_advancing_cursor(self, post, balance):
+        response = Mock(status_code=200, headers={})
+        post.return_value = response
+        response.json.side_effect = [
+            {"data": [{"id": 100, "url": ad(1)["url"]}], "metadata": {"total_results": 2}},
+            {"data": [{"id": 101, "url": ad(2)["url"]}], "metadata": {"total_results": 1}},
+        ]
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "state.json"
+            first = collect("key", 3, 1, path, daily_limit=1)
+            self.assertTrue(first["truncated"])
+            state = json.loads(path.read_text())
+            self.assertNotIn("since", state)
+            state["day"] = "2025-01-01"
+            path.write_text(json.dumps(state))
+            second = collect("key", 1, 1, path, daily_limit=1)
+            filters = post.call_args.kwargs["json"]
+            self.assertEqual(filters["job_id_not"], [100])
+            self.assertEqual(filters["posted_at_gte"], first["posted_from"])
+            self.assertFalse(second["truncated"])
+            self.assertEqual(json.loads(path.read_text())["since"], second["fetched_at"])
