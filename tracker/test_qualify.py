@@ -31,6 +31,18 @@ class QualificationTests(TestCase):
         self.client.post(self.url, confirm)
         self.assertEqual(Opportunity.objects.get().listings.get().expires_at, end)
 
+    @patch("tracker.qualify_view.fetch_post")
+    def test_independent_seek_previews_in_multiple_tabs(self, fetch):
+        first, second = [self.client.post(self.url, dict(self.data, url=f"https://www.seek.com.au/job/{key}"))
+                         for key in (123, 456)]
+        self.assertFalse(Opportunity.objects.exists())
+        for preview, key in [(first, "123"), (second, "456")]:
+            confirm = {"action": "import", "token": preview.context["token"]}
+            job = self.client.post(self.url, confirm).context["job"]
+            self.assertEqual(job.listings.get().external_id, key)
+            self.assertContains(self.client.post(self.url, confirm), "no longer current")
+        fetch.assert_not_called()
+
     def test_preview_confirm_and_duplicate(self):
         preview = self.client.post(self.url, self.data)
         self.assertContains(preview, "Yes, import")

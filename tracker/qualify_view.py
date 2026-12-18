@@ -66,8 +66,10 @@ def qualify(request):
     context = {**admin.site.each_context(request), "title": "Qualify a job posting"}
     action = request.POST.get("action")
     if action == "import":
-        saved = request.session.get("qualify_preview", {})
-        if saved and saved["token"] == request.POST.get("token") and time.time() < saved["expires"]:
+        token = request.POST.get("token")
+        previews = request.session.get("qualify_previews", {})
+        saved = previews.get(token)
+        if saved and time.time() < saved["expires"]:
             identity = job_link(saved["fields"]["url"])
             with transaction.atomic():
                 job = existing(identity)
@@ -77,11 +79,12 @@ def qualify(request):
                     job = existing(identity)
                     context["created"] = True
             context["job"] = job
-            request.session.pop("qualify_preview", None)
+            del previews[token]
+            request.session["qualify_previews"] = previews
         else:
             context["error"] = "That preview is no longer current. Qualify the posting again."
     if request.method == "GET" and request.GET.get("capture") == "unreadable":
-        context["error"] = "The extension could not capture job details. Open the individual LinkedIn job. If using extension v1.0.1 or earlier, update it for URL fallback."
+        context["error"] = "Open an individual SEEK Australia or LinkedIn job and click Qualifier again."
     capture = request.method == "GET" and request.GET.get("capture") not in (None, "unreadable")
     context["capture"] = capture
     form_type = PostingDetails if action == "paste" or capture else PostingURL
@@ -112,9 +115,15 @@ def qualify(request):
                     token = token_urlsafe()
                     end = deadline(row.get("expires"))
                     expires = time.time() + 1800
-                    request.session["qualify_preview"] = dict(
-                        fields=fields, stage=outcome, token=token, valid_through=row.get("expires"),
+                    # Opening the next job must not invalidate another tab's preview.
+                    now = time.time()
+                    active = [(key, value) for key, value in request.session.get("qualify_previews", {}).items()
+                              if value["expires"] > now]
+                    previews = dict(active[-19:])
+                    previews[token] = dict(
+                        fields=fields, stage=outcome, valid_through=row.get("expires"),
                         expires=min(expires, end.timestamp()) if end else expires)
+                    request.session["qualify_previews"] = previews
                     context["token"] = token
             except (requests.RequestException, ValueError) as exc:
                 context["error"] = (str(exc) if isinstance(exc, ValueError) else "The board did not respond.")

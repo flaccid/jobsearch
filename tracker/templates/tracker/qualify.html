@@ -1,7 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% load static %}
 {% block content %}
-<p role="status"><strong>LinkedIn capture extension:</strong>
+<p role="status"><strong>JobSearch Qualifier:</strong>
 <span id="extension-status">Not detected on this page.</span></p>
 {% if job %}
 <p>{% if created %}Imported{% else %}Already in Opportunities{% endif %}: <strong>{{ job }}</strong> · {{ job.get_stage_display }}</p>
@@ -25,7 +25,8 @@
 <p>Check the posting against your Australian remote engineering criteria before adding it.</p>
 {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
 {% if blocked_url %}<p><a href="{{ blocked_url }}" target="_blank" rel="noopener noreferrer">Open this LinkedIn posting</a> in Chrome or Edge, expand the description, then click the JobSearch extension. It opens the preview here. No copying required.</p>{% endif %}
-<details{% if blocked_url %} open{% endif %}><summary>Set up one-click LinkedIn capture (Chrome or Edge)</summary>
+<details{% if blocked_url %} open{% endif %}><summary>Set up one-click SEEK and LinkedIn capture (Chrome or Edge)</summary>
+<p>SEEK Australia requires Qualifier v1.2.0 or later. Open the individual job, expand the description and click Qualifier. If details are missing, select the description and retry.</p>
 <p><a href="{% url 'capture_extension' %}">Download the extension</a> and unzip it. Open <code>chrome://extensions</code> or <code>edge://extensions</code>, enable Developer mode, choose Load unpacked, and select the folder containing manifest.json. To update, replace the files in the original folder and click Reload on the extension card.</p>
 <p>Qualifier sends the visible job when clicked. It defaults to <code>http://127.0.0.1:8732</code>. For another workbench, right-click the extension, choose Options and save this site’s trusted origin (scheme, host and port only). Allow site access and refresh this page. If “Not detected” persists, check site access and the saved port in this browser profile.</p></details>
 {% if capture %}<p id="capture-status">Reading the captured job…</p>{% endif %}

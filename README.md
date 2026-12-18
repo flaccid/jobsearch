@@ -73,7 +73,7 @@ Keep an independently recoverable off-machine copy. `python -m tracker.offsite -
 
 - [Set up job discovery](docs/discovery.md) with employer feeds or search SEEK and LinkedIn manually from **Search settings**. Automated JobSpy searches are opt-in. Missing results do not prove a listing has expired.
 - [Daily LinkedIn review and agent prompt](docs/linkedin-review.md): compare saved results or an optional TheirStack export, check duplicates and import selected jobs.
-- [Configure the Chromium extensions](docs/extension.md) for LinkedIn qualification or application review. Choose your local or HTTPS workbench without editing source. Only use permitted forms. Prefill can trigger autosave or uploads. SEEK Apply, LinkedIn Easy Apply and Workday checklists are read-only and based on synthetic fixtures.
+- [Configure the Chromium extensions](docs/extension.md) for SEEK Australia and LinkedIn qualification or application review. Choose your local or HTTPS workbench without editing source. Only use permitted forms. Prefill can trigger autosave or uploads. SEEK Apply, LinkedIn Easy Apply and Workday checklists are read-only and based on synthetic fixtures.
 - Drafting uses local templates by default. Optional model calls can disclose selected job and career evidence to a provider. Preview and review each request.
 
 ## Production

@@ -137,19 +137,61 @@ async function readPosting() {
     ].filter(Boolean).join("\n")};
 }
 
+// Click-granted tab only. Never pair a search result card with another ad's text.
+async function readSeekPosting(id, expected) {
+  const direct = location.pathname.match(/^\/job\/(\d+)\/?$/)?.[1] === id;
+  const url = `https://www.seek.com.au/job/${id}`;
+  for (let attempt = 0; attempt < 9; attempt++) {
+    if (location.href !== expected) return null;
+    const root = direct ? document : [...document.querySelectorAll(`[data-job-id="${id}"]`)]
+      .find(node => node.getClientRects().length && node.querySelector('[data-automation="jobAdDetails"]'));
+    if (!root) return null;
+    function text(...selectors) {
+      for (const selector of selectors) {
+        for (const node of root.querySelectorAll(selector)) {
+          if (node.getClientRects().length && node.innerText?.trim()) return node.innerText.trim();
+        }
+      }
+      return "";
+    }
+    const title = text('[data-automation="job-detail-title"]', "main h1", "h1");
+    const company = text('[data-automation="advertiser-name"]', '[data-automation="job-detail-company-name"]');
+    const locationText = text('[data-automation="job-detail-location"]');
+    const jobType = text('[data-automation="job-detail-work-type"]');
+    const salary = text('[data-automation="job-detail-salary"]');
+    const selection = window.getSelection();
+    const selected = selection && root.contains(selection.anchorNode) && root.contains(selection.focusNode)
+      ? selection.toString().trim() : "";
+    const body = text('[data-automation="jobAdDetails"]', '[data-automation="job-detail-description"]')
+      || (selected.length >= 40 ? selected : "");
+    if ((title && body) || attempt === 8) {
+      return {url, title, company, location: locationText, job_type: jobType,
+        description: body ? [salary, body].filter(Boolean).join("\n") : ""};
+    }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+}
+
 chrome.action.onClicked.addListener(async (tab) => {
   const qualify = await destination().catch(() => null);
   if (!qualify) return chrome.runtime.openOptionsPage();
   const url = new URL(tab.url || qualify);
-  if (!["www.linkedin.com", "au.linkedin.com", "linkedin.com"].includes(url.hostname) || url.protocol !== "https:") {
+  const seek = ["www.seek.com.au", "seek.com.au", "au.seek.com"].includes(url.hostname);
+  if ((!seek && !["www.linkedin.com", "au.linkedin.com", "linkedin.com"].includes(url.hostname)) || url.protocol !== "https:") {
     await chrome.tabs.create({url: qualify});
     return;
   }
+  const seekId = url.pathname.match(/^\/job\/(\d+)\/?$/)?.[1] || url.searchParams.get("jobId");
+  if (seek && !/^\d{1,20}$/.test(seekId)) {
+    return chrome.tabs.create({url: qualify + "?capture=unreadable"});
+  }
   let posting;
   try {
-    const [frame] = await chrome.scripting.executeScript({target: {tabId: tab.id}, func: readPosting});
+    const [frame] = await chrome.scripting.executeScript({target: {tabId: tab.id},
+      ...(seek ? {func: readSeekPosting, args: [seekId, tab.url]} : {func: readPosting})});
     posting = frame.result;
   } catch { /* The tab may have navigated before the click was handled. */ }
+  if (seek && !posting) posting = {url: `https://www.seek.com.au/job/${seekId}`};
   if (!posting) {
     const id = url.pathname.match(/^\/jobs\/view\/(?:[^/]+-)?(\d+)\/?$/)?.[1]
       || (url.pathname.startsWith("/jobs/") && url.searchParams.get("currentJobId"));
