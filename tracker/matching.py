@@ -85,6 +85,7 @@ PORTALS = {
     "job-boards.greenhouse.io": ("Greenhouse", r"/([\w-]+)/jobs/(\d+)/?"),
     "job-boards.eu.greenhouse.io": ("Greenhouse EU", r"/([\w-]+)/jobs/(\d+)/?"),
     "jobs.lever.co": ("Lever", r"/([\w-]+)/([\w-]+)(?:/apply)?/?"),
+    "jobs.ashbyhq.com": ("Ashby", r"/([\w-]+)/([a-fA-F0-9-]{36})(?:/application)?/?"),
     "ats.rippling.com": ("Rippling", r"/(?:[a-z]{2}-[A-Z]{2}/)?([\w-]+)/jobs/([a-f0-9-]{36})(?:/apply)?/?"),
 }
 REQUISITION = re.compile(

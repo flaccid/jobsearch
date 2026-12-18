@@ -1,7 +1,6 @@
 import json
 import re
 from calendar import monthrange
-from urllib.parse import urlencode
 
 from django import forms
 from django.conf import settings
@@ -15,7 +14,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .alerts import import_alert
-from .job_search import DEFAULT_LIMIT, LOOKBACK_DAYS, PROVIDERS, QUERIES, SEARCH_DAYS, title_matches
+from .job_search import DEFAULT_LIMIT, LOOKBACK_DAYS, PROVIDERS, SEARCH_DAYS, linkedin_searches, title_matches
 from .matching import ranked_matches
 from .models import ImportRun, Listing, Opportunity, SearchReview
 from .pilot import listing_id
@@ -105,10 +104,8 @@ def search_settings(request):
     title_filter = re.compile(settings.JOB_TITLE_PATTERN)
     checks = ImportRun.source_checks() if request.user.has_perm("tracker.view_importrun") else {}
     links = []
-    for term in QUERIES:
+    for term, linkedin in linkedin_searches().items():
         seek = "https://www.seek.com.au/remote-" + term.lower().replace(" ", "-") + "-jobs"
-        linkedin = "https://www.linkedin.com/jobs/search/?" + urlencode(
-            {"keywords": term, "location": "Australia", "f_WT": "2", "sortBy": "DD"})
         links.append((term, seek, linkedin))
     return render(request, "tracker/search_settings.html", {
         **admin.site.each_context(request),

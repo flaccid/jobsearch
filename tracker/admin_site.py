@@ -47,7 +47,7 @@ class WorkbenchAdminSite(AdminSite):
             if context["management_page"]:
                 context["active_section"] = "admin"
             elif match.view_name.startswith("admin:tracker_opportunity_") or match.view_name in {
-                "qualify", "application", "career_release", "import_alert", "ranked_jobs",
+                "qualify", "application", "career_release", "import_alert", "ranked_jobs", "discovery",
             }:
                 context["active_section"] = "opportunities"
             elif match.view_name in {"materials", "review_release"}:

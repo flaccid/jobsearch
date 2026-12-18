@@ -1,6 +1,7 @@
 """JobSpy request parameters shared by the importer and the settings page."""
 
 import re
+from urllib.parse import urlencode
 
 from .eligibility import location_review
 from .remuneration import END_OF_AD, hourly_pay
@@ -11,6 +12,14 @@ QUERIES = ("DevOps Engineer", "Platform Engineer", "Cloud Engineer", "Forward De
 DEFAULT_LIMIT = 80
 SEARCH_DAYS = 3
 LOOKBACK_DAYS = 60
+
+
+def linkedin_searches():
+    return {term: "https://www.linkedin.com/jobs/search/?" + urlencode(
+        {"keywords": term, "location": "Australia", "f_WT": "2", "sortBy": "DD"})
+        for term in QUERIES}
+
+
 FULL_TIME = re.compile(r"\bfull[- _‑–]?time\b", re.I)
 
 EXCLUDED_ROLE = re.compile(r"\b(?:sre[s]?|site[- ]reliability|support)\b", re.I)

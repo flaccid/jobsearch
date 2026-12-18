@@ -4,6 +4,7 @@ from django.views.generic import RedirectView
 
 from .views import dismiss_search_review, ranked_jobs, search_settings, source_pilot, upload_alert
 from .qualify_view import capture_extension, qualify
+from .discovery_view import discovery
 from .applications import application, application_extension, application_file, archive_files, career_release, submitted_file
 from .ad_archive import archived_ad
 from .materials import materials, preview_document, review_release
@@ -37,6 +38,7 @@ urlpatterns = [
     path("applications/<int:pk>/materials/", admin.site.admin_view(career_release), name="career_release"),
     path("qualify/browser-extension.zip", admin.site.admin_view(capture_extension), name="capture_extension"),
     path("tracker/opportunity/qualify/", admin.site.admin_view(qualify), name="qualify"),
+    path("tracker/opportunity/discovery/", admin.site.admin_view(discovery), name="discovery"),
     path("tracker/opportunity/ranked/", admin.site.admin_view(ranked_jobs), name="ranked_jobs"),
     path("search/review/dismiss/", admin.site.admin_view(dismiss_search_review), name="dismiss_search_review"),
     path("admin/source-refresh/", admin.site.admin_view(source_pilot), name="source_pilot"),

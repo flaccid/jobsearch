@@ -1,0 +1,84 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'tracker/discovery.css' %}">{% endblock %}
+{% block content %}
+<div class="overview discovery">
+  <header>
+    <h1>LinkedIn discovery</h1>
+    <div><a href="{% url 'ranked_jobs' %}">Ranked matches</a> · <a href="{% url 'admin:tracker_opportunity_changelist' %}">Opportunities →</a></div>
+  </header>
+  <div class="overview-charts">
+    <section class="overview-panel">
+      <h2>Australian remote searches</h2>
+      <p>Open each search in LinkedIn. Links are sorted by newest first. JobSearch does not browse your account.</p>
+      <div class="discovery-links">
+        {% for term, url in searches.items %}<a href="{{ url }}" target="_blank" rel="noreferrer">{{ term }} ↗{% if term in batch.payload.queries %} <small>Supplied</small>{% endif %}</a>{% endfor %}
+      </div>
+      <p>“Supplied” means the input named that search, not that every result was retrieved. <a href="{% url 'search_settings' %}">Source coverage</a></p>
+    </section>
+    <section class="overview-panel">
+      <h2>Compare listings</h2>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label>Paste job links (one per line) or JSON
+          <textarea name="results" rows="3" placeholder="https://www.linkedin.com/jobs/view/…"></textarea>
+        </label>
+        <label>Or select saved HTML, text or JSON files
+          <input type="file" name="files" multiple accept=".html,.htm,.txt,.json">
+        </label>
+        <label>Search represented
+          <select name="term"><option value="">Multiple or unknown</option>
+            {% for term in searches %}<option>{{ term }}</option>{% endfor %}
+          </select>
+        </label>
+        <p>Up to 250 jobs / 12 MiB total. Your private review lasts 24 hours. No opportunities are created yet.</p>
+        <button class="button" name="action" value="preview">{% if batch %}Replace review{% else %}Preview results{% endif %}</button>
+      </form>
+    </section>
+  </div>
+  {% if review %}
+    <section class="overview-panel">
+      <h2>{{ review.unique }} unique postings · {{ review.repeated }} repeated links <small>{{ batch.created|date:"j M H:i T" }}</small></h2>
+      <p>{{ review.counts.new|default:0 }} new · {{ review.counts.existing|default:0 }} already tracked · {{ review.counts.possible_duplicate|default:0 }} possible duplicates · {{ review.counts.needs_details|default:0 }} need details · {{ review.counts.excluded|default:0 }} excluded</p>
+      {% for warning in review.warnings %}<p role="status">{{ warning }}</p>{% endfor %}
+      <form method="post" id="selection">
+        {% csrf_token %}<input type="hidden" name="token" value="{{ batch.token }}">
+        {% if perms.tracker.add_opportunity and review.counts.new %}
+        <button class="button" name="action" value="import">Import selected</button>
+        {% endif %}
+        <button name="action" value="discard">Clear review</button>
+      </form>
+    </section>
+    {% for row in review.results %}
+      <section class="overview-panel">
+        <h2>{{ row.title|default:"Job details needed" }}{% if row.company %} · {{ row.company }}{% endif %}
+          <a href="{{ row.url }}" target="_blank" rel="noreferrer">LinkedIn {{ row.id }} ↗</a></h2>
+        <p><strong>
+          {% if row.decision == "new" %}{% if row.recommended %}Recommended{% else %}New{% endif %} · {% if row.stage == "inbox" %}Inbox{% elif row.stage == "tenure_check" %}Check if permanent{% else %}Remote considered{% endif %}
+          {% elif row.decision == "existing" %}Already tracked{% elif row.decision == "possible_duplicate" %}Possible duplicate · review separately{% elif row.decision == "excluded" %}Excluded{% else %}Needs details{% endif %}
+        </strong>{% if row.location %} · {{ row.location }}{% endif %}{% if row.tags %} · {{ row.tags|join:", " }}{% endif %}</p>
+        {% for match in row.matches %}<p><a href="{% url 'admin:tracker_opportunity_change' match.pk %}">#{{ match.pk }} {{ match.title }}</a> · {{ match.stage }} · {{ match.reason }}</p>{% endfor %}
+        {% for reason in row.reasons %}<p>{{ reason }}</p>{% endfor %}
+        {% if row.decision == "new" and perms.tracker.add_opportunity %}
+          <label><input form="selection" type="checkbox" name="selected" value="{{ row.id }}"> Import {{ row.title }}</label>
+          {% if row.stage == "inbox" %}<label><input form="selection" type="checkbox" name="earmark" value="{{ row.id }}"> Also earmark</label>{% endif %}
+        {% endif %}
+        {% if row.decision == "needs_details" %}
+          <details><summary>Add missing posting text</summary>
+            <form method="post">
+              {% csrf_token %}<input type="hidden" name="token" value="{{ batch.token }}"><input type="hidden" name="id" value="{{ row.id }}">
+              <label>Title <input name="title" required maxlength="300" value="{{ row.title }}"></label>
+              <label>Company <input name="company" required maxlength="200" value="{{ row.company }}"></label>
+              <label>Location <input name="location" maxlength="500" value="{{ row.location }}"></label>
+              <label>Employment type <input name="job_type" maxlength="150" value="{{ row.posting.job_type }}"></label>
+              <label>Full posting <textarea required name="description" rows="6" maxlength="100000">{{ row.posting.description }}</textarea></label>
+              <button class="button" name="action" value="details">Recheck this posting</button>
+            </form>
+          </details>
+        {% elif row.posting.description %}<details><summary>Posting text</summary>{{ row.posting.description|linebreaks }}</details>{% endif %}
+      </section>
+    {% endfor %}
+    {% if perms.tracker.add_opportunity and review.counts.new %}<button form="selection" class="button" name="action" value="import">Import selected</button>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

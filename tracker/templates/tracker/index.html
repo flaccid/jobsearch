@@ -8,7 +8,7 @@
     {% url 'admin:tracker_opportunity_changelist' as jobs %}
     <header>
       <h1>Opportunity overview</h1>
-      <div><a href="{% url 'ranked_jobs' %}">Ranked matches</a> · <a class="button" href="{{ jobs }}">Review opportunities →</a></div>
+      <div><a href="{% url 'discovery' %}">Discovery</a> · <a href="{% url 'ranked_jobs' %}">Ranked matches</a> · <a class="button" href="{{ jobs }}">Review opportunities →</a></div>
     </header>
     {% include "tracker/reminders.html" %}
     {% if incomplete_searches %}

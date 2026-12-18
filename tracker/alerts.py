@@ -8,9 +8,6 @@ from urllib.parse import urlsplit
 from django.db import transaction
 from django.utils import timezone
 
-from .ingestion import ingest
-from .models import ImportRun, Listing, Opportunity
-
 MAX_BYTES = 5 * 1024 * 1024
 
 
@@ -83,6 +80,9 @@ def parse_alert(payload):
 
 
 def import_alert(stream):
+    from .ingestion import ingest
+    from .models import ImportRun, Listing, Opportunity
+
     run = ImportRun.objects.create(board="saved alerts")
     counts = dict(new=0, changed=0, unchanged=0)
     try:
