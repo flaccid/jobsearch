@@ -87,6 +87,13 @@ independent LinkedIn searches. Provider indexing, title matching and ordering
 can differ from LinkedIn. “Supplied” means a query was named, not that it
 returned a job or was exhaustive.
 
+To conserve credits, the connector excludes specific safety, maritime, defence
+and other non-software engineering titles before results are returned. It also
+excludes description phrases such as “defence capability” and “NV1 security
+clearance”. This can omit some software jobs. General Systems Engineer roles
+remain in scope. See `EXCLUDED_TITLES` and `EXCLUDED_PHRASES` in
+`tracker/linkedin_feed.py` for the complete filters.
+
 The [free plan](https://theirstack.com/en/docs/pricing/plans) includes 350 shared
 credits per month. By default the connector requests at most **10 credits per UTC
 day** across runs on this machine (310 in 31 days). It checks the provider balance

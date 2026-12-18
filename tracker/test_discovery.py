@@ -174,6 +174,26 @@ class DiscoveryTests(TestCase):
 
     @patch("tracker.linkedin_feed.balance", return_value=350)
     @patch("tracker.linkedin_feed.requests.post")
+    def test_provider_filters_out_non_software_systems_before_billing(self, post, balance):
+        post.return_value = Mock(status_code=200, headers={})
+        post.return_value.json.return_value = {"data": []}
+        with TemporaryDirectory() as folder:
+            collect("key", 3, 1, Path(folder) / "state.json")
+        filters = post.call_args.kwargs["json"]
+
+        def excluded(title, text):
+            words = set(title.casefold().split())
+            return (any(set(term.casefold().split()) <= words for term in filters["job_title_not"])
+                    or any(term.casefold() in text.casefold() for term in filters["job_description_contains_not"]))
+
+        self.assertTrue(excluded("Systems Safety Engineer", ""))
+        self.assertTrue(excluded("Systems Engineer", "Work on complex Defence capability programs."))
+        self.assertTrue(excluded("Senior Systems Engineer", "Required: NV1 security clearance."))
+        self.assertFalse(excluded("Systems Engineer", "Linux automation and defence in depth."))
+        self.assertFalse(excluded("Senior Software Engineer - Data Platform", "Cloud infrastructure"))
+
+    @patch("tracker.linkedin_feed.balance", return_value=350)
+    @patch("tracker.linkedin_feed.requests.post")
     def test_next_day_drains_capped_results_before_advancing_cursor(self, post, balance):
         response = Mock(status_code=200, headers={})
         post.return_value = response

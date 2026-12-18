@@ -16,6 +16,18 @@ from .job_search import QUERIES
 
 API = "https://api.theirstack.com/v1"
 
+# TheirStack matches title words in any order, so "Systems Engineer" also
+# returns systems safety roles. Keep generic IT systems and cloud roles in scope.
+EXCLUDED_TITLES = [
+    "systems safety", "system safety", "safety engineer", "maritime", "naval",
+    "defence", "defense", "avionics", "rail signalling", "mechanical systems",
+    "electrical systems", "weapons systems",
+]
+EXCLUDED_PHRASES = [
+    "defence capability", "defense capability", "NV1 security clearance",
+    "NV2 security clearance", "systems safety assurance",
+]
+
 
 def balance(key):
     response = requests.get(f"{API}/billing/credit-balance", headers={"Authorization": f"Bearer {key}"},
@@ -66,6 +78,7 @@ def search(key, days, pages, path, daily_limit, state, now):
         if limit <= 0:
             break
         filters = {"job_title_or": list(QUERIES), "job_country_code_or": ["AU"],
+                   "job_title_not": EXCLUDED_TITLES, "job_description_contains_not": EXCLUDED_PHRASES,
                    "workplace_types_or": ["remote"], "url_domain_or": ["linkedin.com"],
                    "is_closed": False, "posted_at_gte": state["posted"], "page": 0, "limit": limit,
                    "job_id_not": sorted(seen)}
