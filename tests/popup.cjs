@@ -121,6 +121,7 @@ async function test() {
     assert.match(await before(waitFor('#status:not(:empty)')), /No packet staged/);
     const options = await ctx.newPage();
     await options.goto(`chrome-extension://${id}/options.html`);
+    await options.waitForSelector('#reset:enabled');
     assert.match(await options.innerText('#defaults'), /127\.0\.0\.1:8732.*127\.0\.0\.1:8731/);
     await options.fill('#origin', new URL(source).origin + '/');
     await options.click('button:first-of-type');

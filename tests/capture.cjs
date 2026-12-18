@@ -14,6 +14,8 @@ async function test() {
     const {id} = extensions.find(e => e.name === 'JobSearch - Qualifier');
     const options = ctx.pages()[0];
     await options.goto(`chrome-extension://${id}/options.html`);
+    // The form is enabled only after storage and site permissions have loaded.
+    await options.waitForSelector('#reset:enabled');
     const origin = 'http://127.0.0.1:9123';
     const qualify = '/tracker/opportunity/qualify/';
     const local = 'http://127.0.0.1:8732';
@@ -44,6 +46,7 @@ async function test() {
     assert.match(await save('https://private.example.org:8443'), /Access denied/);
     assert.deepEqual(await options.evaluate(() => window.requested), {origins:['https://private.example.org/*']});
     await options.reload();
+    await options.waitForSelector('#reset:enabled');
     assert.equal(await options.inputValue('#origin'), local);
     assert.match(await save(origin + '/'), /Saved/);
     await page.reload();
