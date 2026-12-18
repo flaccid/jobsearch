@@ -14,7 +14,7 @@ from django.conf import settings
 
 from .descriptions import readable_text
 from .eligibility import AU, REGIONAL
-from .job_search import ENGINEERING_DUTIES, FULLY_REMOTE, LOOKBACK_DAYS, PERMANENT, QUERIES, role_issue, title_matches, work_filter
+from .job_search import ENGINEERING_DUTIES, FULLY_REMOTE, LOOKBACK_DAYS, PERMANENT, QUERIES, SEARCH_DAYS, role_issue, title_matches, work_filter
 
 DIRECTORIES = {
     "StoreSignal (CC BY 4.0)": "https://raw.githubusercontent.com/storesignalhq/ats-job-boards/14cf3b86605bbba1a9f10349ec6099e3f821daa4/boards.csv",
@@ -39,16 +39,19 @@ def fetch(url, **params):
         response = requests.get(url, params=params, timeout=(5, 20))
     except requests.RequestException as exc:
         raise SourceError(f"{urlsplit(url).hostname}: {type(exc).__name__}") from None
-    if response.status_code == 429:
+    if response.status_code == 429 or (response.status_code == 503 and "Retry-After" in response.headers):
+        now = datetime.now(timezone.utc)
         retry = response.headers.get("Retry-After", "86400")
         try:
-            until = datetime.now(timezone.utc) + timedelta(seconds=int(retry))
-        except ValueError:
+            until = now + timedelta(seconds=int(retry))
+        except (OverflowError, ValueError):
             try:
                 until = parsedate_to_datetime(retry)
-            except (TypeError, ValueError):
-                until = datetime.now(timezone.utc) + timedelta(days=1)
-        raise SourceError("HTTP 429: deferred", until.isoformat())
+                if until.tzinfo is None:
+                    until = until.replace(tzinfo=timezone.utc)
+            except (TypeError, ValueError, OverflowError):
+                until = now + timedelta(days=1)
+        raise SourceError(f"HTTP {response.status_code}: deferred", max(until, now + timedelta(minutes=1)).isoformat())
     if response.status_code != 200:
         raise SourceError(f"HTTP {response.status_code}")
     return response
@@ -111,6 +114,28 @@ def lever():
             raise SourceError(f"{company}: pagination cap reached; partial coverage")
 
 
+def ashby():
+    """Public Job Postings API. Only listed jobs, never application forms."""
+    for slug, company in settings.ASHBY_BOARDS.items():
+        jobs = fetch(f"https://api.ashbyhq.com/posting-api/job-board/{slug}").json()["jobs"]
+        for job in jobs:
+            if job.get("isListed") is not True:
+                continue
+            locations = []
+            for place in [job, *(job.get("secondaryLocations") or [])]:
+                address = (place.get("address") or {}).get("postalAddress") or {}
+                locations.extend(filter(None, [place.get("location"), address.get("addressCountry")]))
+            location = ", ".join(dict.fromkeys(locations))
+            workplace = job.get("workplaceType") or ("Remote" if job.get("isRemote") else "")
+            tenure = job.get("employmentType") or ""
+            yield dict(id=job["id"], url=job["jobUrl"], title=job["title"], company=company,
+                       location=location, au=bool(AU.search(location)), workplace=workplace.lower(),
+                       tenure={"FullTime": "Full-time", "PartTime": "Part-time"}.get(tenure, tenure),
+                       published=datetime.fromisoformat(job["publishedAt"].replace("Z", "+00:00")).timestamp(),
+                       text=job.get("descriptionPlain") or readable_text(job.get("descriptionHtml") or ""))
+        sleep(1)
+
+
 def himalayas():
     for term in QUERIES:
         jobs = fetch("https://himalayas.app/jobs/api/search", q=term, country="AU",
@@ -123,12 +148,16 @@ def himalayas():
         sleep(1)
 
 
-def adzuna():
+def adzuna(since=None):
     if not all(os.environ.get(k) for k in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY")):
         raise SourceError("Not configured: requires ADZUNA_APP_ID and ADZUNA_APP_KEY")
+    days = LOOKBACK_DAYS
+    if since:
+        gap = (datetime.now(timezone.utc).date() - since).days
+        days = min(LOOKBACK_DAYS, max(SEARCH_DAYS, gap + 1))
     for contract_filter, term in product(("permanent", "full_time"), QUERIES):
         jobs = fetch("https://api.adzuna.com/v1/api/jobs/au/search/1", app_id=os.environ["ADZUNA_APP_ID"],
-                     app_key=os.environ["ADZUNA_APP_KEY"], what=term, **{contract_filter: 1}, max_days_old=LOOKBACK_DAYS,
+                     app_key=os.environ["ADZUNA_APP_KEY"], what=term, **{contract_filter: 1}, max_days_old=days,
                      sort_by="date", results_per_page=20).json()["results"]
         for j in jobs:
             place = j.get("location") or {}

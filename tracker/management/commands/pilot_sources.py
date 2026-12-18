@@ -72,8 +72,13 @@ class Command(BaseCommand):
         urls = {r["job__url"] for r in baseline}
         pairs = {(r["job__company"].casefold(), r["job__title"].casefold()) for r in baseline}
         employers = {re.sub(r"[^a-z0-9]", "", company) for company, _ in pairs}
-        for source, adapter in (("lever", pilot.lever), ("himalayas", pilot.himalayas),
-                                ("adzuna", pilot.adzuna), ("greenhouse", None)):
+        last_adzuna = state.get("last_adzuna")
+        adapters = {"lever": pilot.lever, "himalayas": pilot.himalayas,
+                    "adzuna": lambda: pilot.adzuna(date.fromisoformat(last_adzuna) if last_adzuna else None)}
+        if settings.ASHBY_BOARDS:
+            adapters["ashby"] = pilot.ashby
+        adapters["greenhouse"] = None
+        for source, adapter in adapters.items():
             prior = day["sources"].get(source, {})
             if prior.get("complete") and not (adapter and recheck_feeds):
                 continue
@@ -147,6 +152,9 @@ class Command(BaseCommand):
                     save(state_path, state)
             day["sources"][source] = result
             save(path, day)
+            if source == "adzuna" and result["complete"]:
+                state["last_adzuna"] = today
+                save(state_path, state)
             if run:
                 run.counts = result.get("counts", {k: v for k, v in result.items() if k.endswith("_total")})
                 run.error = result.get("error", "")

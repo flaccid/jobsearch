@@ -19,6 +19,7 @@
             {% if search.status %}{{ search.status }}. Next search eligible after {{ search.retry|date:"j M H:i T" }}.
             {% else %}Provider search failed.{% endif %}</p>
         {% endfor %}
+        <a href="{% url 'search_settings' %}">Check source coverage and search manually</a> ·
         <a href="{% url 'admin:tracker_importrun_changelist' %}">View import runs</a>
       </section>
     {% endif %}

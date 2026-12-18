@@ -11,7 +11,7 @@ from jobspy.seek import Country, ScraperInput, Seek, TLSRotating, create_session
 from tracker.alerts import job_link
 from tracker.descriptions import readable_text
 from tracker.ingestion import ingest
-from tracker.job_search import DEFAULT_LIMIT, MLOPS_TITLE, PROVIDERS, TECHNICAL_LEAD, role_issue, searches, title_matches, work_filter
+from tracker.job_search import DEFAULT_LIMIT, LOOKBACK_DAYS, MLOPS_TITLE, PROVIDERS, TECHNICAL_LEAD, role_issue, searches, title_matches, work_filter
 from tracker.models import ImportRun
 
 
@@ -63,6 +63,29 @@ def classify_row(provider, row, relevant):
     return work_filter(provider, row, description, allow_unknown_tenure=provider == "linkedin") or "inbox"
 
 
+def incremental_requests(board, requests, now):
+    """Rotate after interruption and widen each term's window from its last success."""
+    history = ImportRun.objects.filter(
+        Q(counts__scheduled=True) | Q(counts__scheduled__isnull=True),
+        board=board, finished__isnull=False,
+    ).order_by("-pk")
+    previous = history.first()
+    if previous and previous.error:
+        for i, params in enumerate(requests):
+            if params["search_term"] == previous.counts.get("query"):
+                requests = requests[i+1:] + requests[:i+1]
+                break
+    for params in requests:
+        last = history.filter(error="", counts__query=params["search_term"]).first()
+        if last:
+            # A CronJob retry should not repeat completed searches from this UTC day.
+            if last.finished.date() == now.date():
+                continue
+            days = min(LOOKBACK_DAYS, (now.date() - last.finished.date()).days + 1)
+            params["hours_old"] = max(params["hours_old"], 24 * days)
+        yield params
+
+
 class Command(BaseCommand):
     help = "Discover Australian remote jobs directly on SEEK and LinkedIn via JobSpy."
 
@@ -70,8 +93,10 @@ class Command(BaseCommand):
         parser.add_argument("--site", choices=PROVIDERS, action="append")
         parser.add_argument("--query", help="Run one keyword search instead of the scheduled role families")
         parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Maximum results per site")
+        parser.add_argument("--days", type=int, choices=range(1, LOOKBACK_DAYS + 1), metavar="DAYS",
+                            help="Explicit manual lookback (1–60 days); provider cooldowns still apply")
 
-    def handle(self, site, query, limit, **options):
+    def handle(self, site, query, limit, days, **options):
         if not 1 <= limit <= 1000 or (query is not None and not query.strip()):
             raise CommandError("Specify a nonempty search query and a limit from 1 to 1000.")
         failures = []
@@ -85,19 +110,19 @@ class Command(BaseCommand):
                 self.stderr.write(f"{board}: skipping during 24-hour provider cooldown")
                 continue
             requests = list(searches(provider, query, limit))
-            if provider == "linkedin" and query is None:
-                # Runs before the cursor was introduced have no scheduled flag.
-                previous = ImportRun.objects.filter(Q(counts__scheduled=True) | Q(counts__scheduled__isnull=True),
-                                                    board=board).order_by("-pk").first()
-                if previous and "429" in previous.error:
-                    for i, params in enumerate(requests):
-                        if params["search_term"] == previous.counts.get("query"):
-                            requests = requests[i+1:] + requests[:i+1]
-                            break
+            scheduled = query is None and days is None
+            if days:
+                for params in requests:
+                    params["hours_old"] = 24 * days
+            if scheduled:
+                requests = list(incremental_requests(board, requests, timezone.now()))
+                if not requests:
+                    self.stdout.write(f"{board}: already searched today")
+                    continue
             details = SeekDetails() if provider == "seek" else None
             try:
                 for params in requests:
-                    error = self.import_search(provider, board, params, relevant, scheduled=query is None, details=details)
+                    error = self.import_search(provider, board, params, relevant, scheduled=scheduled, details=details)
                     if error:
                         if "HTTP 403" in error or "HTTP 429" in error:
                             self.stderr.write(f"{board}: {error}; incomplete coverage, deferring searches for 24 hours")
@@ -162,7 +187,8 @@ class Command(BaseCommand):
         except Exception as exc:
             run.error = f"{type(exc).__name__}: {provider_error(exc)}"
         finally:
-            run.counts = {**counts, "query": params["search_term"], "requested": params["results_wanted"], "scheduled": scheduled}
+            run.counts = {**counts, "query": params["search_term"], "requested": params["results_wanted"],
+                          "hours_old": params["hours_old"], "scheduled": scheduled}
             run.finished = timezone.now()
             run.save()
         self.stdout.write(f"{board}: {counts}")

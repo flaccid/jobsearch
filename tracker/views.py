@@ -1,6 +1,7 @@
 import json
 import re
 from calendar import monthrange
+from urllib.parse import urlencode
 
 from django import forms
 from django.conf import settings
@@ -14,9 +15,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .alerts import import_alert
-from .job_search import DEFAULT_LIMIT, LOOKBACK_DAYS, PROVIDERS, searches, title_matches
+from .job_search import DEFAULT_LIMIT, LOOKBACK_DAYS, PROVIDERS, QUERIES, SEARCH_DAYS, title_matches
 from .matching import ranked_matches
-from .models import Listing, Opportunity, SearchReview
+from .models import ImportRun, Listing, Opportunity, SearchReview
 from .pilot import listing_id
 from .pilot_review import review_window
 
@@ -102,10 +103,21 @@ def search_settings(request):
               "Cloud Architect", "Forward Deployed Software Engineer", "Product Engineer",
               "AI Infrastructure Engineer", "Integration Engineer", "Cloud Support Engineer"]
     title_filter = re.compile(settings.JOB_TITLE_PATTERN)
+    checks = ImportRun.source_checks() if request.user.has_perm("tracker.view_importrun") else {}
+    links = []
+    for term in QUERIES:
+        seek = "https://www.seek.com.au/remote-" + term.lower().replace(" ", "-") + "-jobs"
+        linkedin = "https://www.linkedin.com/jobs/search/?" + urlencode(
+            {"keywords": term, "location": "Australia", "f_WT": "2", "sortBy": "DD"})
+        links.append((term, seek, linkedin))
     return render(request, "tracker/search_settings.html", {
         **admin.site.each_context(request),
         "title": "Search settings",
-        "searches": [(name, search) for key, name in PROVIDERS.items() for search in searches(key)],
+        "searches": links,
+        "scheduled": [PROVIDERS[site] for site in settings.JOBSPY_SITES],
+        "coverage": [(Listing.label_for_board(source), run) for source, run in checks.items()],
+        "ashby": list(settings.ASHBY_BOARDS.values()),
+        "days": SEARCH_DAYS,
         "limit": DEFAULT_LIMIT,
         "lookback": LOOKBACK_DAYS,
         "pattern": title_filter.pattern,

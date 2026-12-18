@@ -8,7 +8,8 @@ from .remuneration import END_OF_AD, hourly_pay
 PROVIDERS = {"seek": "SEEK", "linkedin": "LinkedIn"}
 QUERIES = ("DevOps Engineer", "Platform Engineer", "Cloud Engineer", "Forward Deployed Engineer",
            "Product Engineer", "AI Engineer", "Integration Engineer", "Systems Engineer")
-DEFAULT_LIMIT = 1000
+DEFAULT_LIMIT = 80
+SEARCH_DAYS = 3
 LOOKBACK_DAYS = 60
 FULL_TIME = re.compile(r"\bfull[- _‑–]?time\b", re.I)
 
@@ -244,7 +245,7 @@ def search_parameters(provider, query, limit):
         "country_indeed": "Australia",
         "is_remote": seek,
         "results_wanted": limit,
-        "hours_old": 24 * LOOKBACK_DAYS,
+        "hours_old": 24 * SEARCH_DAYS,
         "fetch_description": False,  # SEEK rejects batched details; the importer fetches one ad at a time.
         "description_format": "html",
     }

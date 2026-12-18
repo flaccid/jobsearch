@@ -1,16 +1,30 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
-<p class="admin-intro">These are the current search rules. JobSpy looks back {{ lookback }} days and requests up to {{ limit }} results per board across all searches.</p>
+<p class="admin-intro">Scheduled JobSpy searches: {{ scheduled|join:", "|default:"off" }}.
+{% if scheduled %}Up to {{ limit }} results per board across all keywords. Searches normally cover {{ days }} days, widening after gaps up to {{ lookback }} days.{% endif %}</p>
+{% if coverage and perms.tracker.view_importrun %}
 <section class="overview-panel admin-report">
-<h2>Scheduled searches</h2>
-<p>Searches can overlap. Check the original ad to confirm the role is still open.</p>
-<div class="admin-scroll" role="region" aria-label="Scheduled searches" tabindex="0">
+<h2>Latest source checks</h2>
+<p>Each row shows the latest import attempt for that source. A successful request does not guarantee every listing was returned.</p>
 <table>
-  <thead><tr><th>Board</th><th>Search keywords</th><th>Location</th><th>Remote criterion</th><th>Results requested</th></tr></thead>
-  <tbody>{% for name, search in searches %}
-    <tr><th>{{ name }}</th><td>{{ search.search_term }}</td><td>{{ search.location }}</td>
-    <td>{% if search.is_remote %}Board’s remote filter{% else %}Keyword only; no remote filter{% endif %}</td>
-    <td>Up to {{ search.results_wanted }}</td></tr>
+  <thead><tr><th>Source</th><th>Last attempt (UTC)</th><th>Result</th></tr></thead>
+  <tbody>{% for name, run in coverage %}
+    <tr><th scope="row">{{ name }}</th><td>{{ run.finished|date:"j M Y H:i"|default:"—" }}</td>
+      <td>{% if not run %}Not checked{% elif not run.finished %}Unfinished{% elif run.error %}<strong>Incomplete</strong>{% else %}Succeeded{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</section>
+{% endif %}
+<section class="overview-panel admin-report">
+<h2>Search directly on the boards</h2>
+<p>Open a role on SEEK or LinkedIn to check Australian remote listings yourself. Check the filters and posting date on the board. These links do not import results.</p>
+<div class="admin-scroll" role="region" aria-label="Manual searches" tabindex="0">
+<table>
+  <thead><tr><th>Search keywords</th><th>SEEK</th><th>LinkedIn</th></tr></thead>
+  <tbody>{% for term, seek, linkedin in searches %}
+    <tr><th scope="row">{{ term }}</th>
+    <td><a href="{{ seek }}" rel="noreferrer" aria-label="Search SEEK for {{ term }}">SEEK</a></td>
+    <td><a href="{{ linkedin }}" rel="noreferrer" aria-label="Search LinkedIn for {{ term }}">LinkedIn</a></td></tr>
   {% endfor %}</tbody>
 </table>
 </div>
@@ -18,6 +32,7 @@
 <section class="overview-panel admin-report">
 <h2>Which results enter Opportunities?</h2>
 <details><summary>Additional feeds and employer boards</summary>
+{% if live and ashby %}<p>Monitored Ashby boards: {{ ashby|join:", " }}.</p>{% endif %}
 {% if live %}<p>The daily refresh also checks monitored Greenhouse boards, Lever (Megaport and Envato), <a href="https://himalayas.app/">Himalayas</a> and <a href="https://www.adzuna.com.au/">Adzuna Australia</a>. These feeds check Australian eligibility, remote work and a posting within 60 days. Engineering titles can also qualify through relevant engineering duties. Permanent matches enter Inbox. Greenhouse matches with unclear tenure enter <a href="{% url 'admin:tracker_opportunity_changelist' %}?stage__exact=tenure_check">Check if permanent</a>; contract/temp postings are excluded. Suggested and paused employers are not monitored. <a href="{% url 'source_pilot' %}">Source refresh results</a>.</p>{% endif %}
 {% if not live %}<p>Additional feeds are in pilot mode. The comparison does not import opportunities.</p>{% endif %}
 </details>
@@ -30,7 +45,7 @@
 <details><summary>Remote work, tenure and provider limits</summary>
 <p>Permanent matches enter Inbox. Full-time roles with unclear tenure enter Check if permanent. Explicit contract, temporary or mandatory office terms take precedence.</p>
 <p>Remote considered includes conditional offers, remote badges without supporting ad text, unclear Australian hiring eligibility and working hours that need confirmation. Open <strong>Why this matches</strong> on the opportunity to review the evidence. A LinkedIn search keyword alone is insufficient.</p>
-<p>SEEK requests each matching ad individually and skips ads with no description. LinkedIn uses search cards, so cards without sufficient detail can be skipped. After a rate limit, LinkedIn pauses for 24 hours and resumes scheduled searches with the next role family. Search Import runs by LinkedIn job ID to see the recorded outcome.</p>
+<p>When enabled, JobSpy pauses a board for 24 hours after HTTP 403 or 429. The next run starts with the following role family. Incomplete searches never establish that a job has expired.</p>
 </details>
 {% if perms.tracker.view_importrun %}<p><a href="{% url 'admin:tracker_importrun_changelist' %}">View import counts and provider errors →</a></p>{% endif %}
 </section>

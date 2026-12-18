@@ -39,7 +39,8 @@ def review_window(paths, selected, user, live):
     postings = {row["posting"] for row in baseline} - {None}
     pairs = {row["pair"] for row in baseline} - {None}
     rows = []
-    for source in FEEDS:
+    feeds = (*FEEDS, "ashby") if any("ashby" in r.get("sources", {}) for r in reports) else FEEDS
+    for source in feeds:
         results = [report["sources"][source] for report in reports if source in report.get("sources", {})]
         complete = sum(bool(result.get("complete")) for result in results)
         observations = [job for result in results for job in result.get("observations", result.get("candidates", []))]

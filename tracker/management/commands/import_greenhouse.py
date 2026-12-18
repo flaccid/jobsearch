@@ -37,7 +37,7 @@ class Command(BaseCommand):
 
     def handle(self, board, company, location, **options):
         if not settings.GREENHOUSE_IMPORT_ENABLED:
-            raise CommandError("Employer feed ingestion is disabled: use JobSpy.")
+            raise CommandError("Employer feed ingestion requires JOB_SEARCH_LIVE_FEEDS=1.")
         if not re.fullmatch(r"[a-z0-9-]{1,100}", board):
             raise CommandError("Invalid board slug")
         company = company or ("GitLab" if board == "gitlab" else board)

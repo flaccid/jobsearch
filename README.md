@@ -71,7 +71,7 @@ Keep an independently recoverable off-machine copy. `python -m tracker.offsite -
 
 ## Optional integrations
 
-- Search and scheduled imports are not required. `manage.py help import_jobspy` and `manage.py help pilot_sources` describe the commands. Review provider terms, licensing, expiry and rate limits before enabling network access. Missing results do not prove a listing has expired.
+- [Set up job discovery](docs/discovery.md) with employer feeds or search SEEK and LinkedIn manually from **Search settings**. Automated JobSpy searches are opt-in. Missing results do not prove a listing has expired.
 - [Configure the Chromium extensions](docs/extension.md) for LinkedIn qualification or application review. Choose your local or HTTPS workbench without editing source. Only use permitted forms. Prefill can trigger autosave or uploads. SEEK Apply, LinkedIn Easy Apply and Workday checklists are read-only and based on synthetic fixtures.
 - Drafting uses local templates by default. Optional model calls can disclose selected job and career evidence to a provider. Preview and review each request.
 

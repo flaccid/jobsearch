@@ -166,10 +166,11 @@ def dashboard(user):
                         "label": Listing.label_for_board(board) if board else "Manual entry"})
     incomplete = []
     if user.has_perm("tracker.view_importrun"):
-        latest = ImportRun.objects.filter(board__startswith="jobspy:", finished__isnull=False).order_by().values(
-            "board").annotate(last=Max("pk")).values("last")
-        for run in ImportRun.objects.filter(pk__in=latest).exclude(error="").only("board", "finished", "error"):
-            status = next((code for code in ("HTTP 403", "HTTP 429") if code in run.error), "")
+        for run in ImportRun.source_checks().values():
+            if not run or not run.finished or not run.error:
+                continue
+            jobspy = run.board.startswith("jobspy:")
+            status = next((code for code in ("HTTP 403", "HTTP 429") if jobspy and code in run.error), "")
             incomplete.append({"source": Listing.label_for_board(run.board), "status": status,
                                "finished": run.finished, "retry": run.finished + timedelta(hours=24) if status else None})
     return {"incomplete_searches": incomplete,
