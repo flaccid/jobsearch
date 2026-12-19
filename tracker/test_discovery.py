@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,6 +25,28 @@ def ad(key, **changes):
 
 
 class DiscoveryTests(TestCase):
+    @patch("tracker.linkedin_feed.balance", return_value=350)
+    @patch("tracker.linkedin_feed.requests.post")
+    def test_daily_reuse_follows_sydney_midnight_but_budget_resets_at_utc_midnight(self, post, balance):
+        post.return_value = Mock(status_code=200, headers={})
+        post.return_value.json.return_value = {"data": [{"id": 42, "url": ad(42)["url"]}]}
+        with TemporaryDirectory() as folder, patch("tracker.linkedin_feed.datetime", wraps=datetime) as clock:
+            path = Path(folder) / "state.json"
+            def run(stamp):
+                clock.now.return_value = datetime.fromisoformat(stamp)
+                return collect("key", 3, 1, path, daily_limit=1, daily=True)
+
+            first = run("2026-12-18T12:58:00Z")
+            self.assertEqual(run("2026-12-18T12:59:00Z")["credits_charged"], 0)
+            with self.assertRaisesRegex(ValueError, "Daily limit"):
+                run("2026-12-18T13:01:00Z")
+            post.return_value.json.return_value = {"data": []}
+            second = run("2026-12-19T00:01:00Z")
+            self.assertNotEqual(first["fetched_at"], second["fetched_at"])
+            self.assertTrue(run("2026-12-19T01:00:00Z")["reused"])
+            self.assertEqual(post.call_count, 2)
+            self.assertEqual(balance.call_count, 2)
+
     def setUp(self):
         self.user = get_user_model().objects.create_superuser("reviewer")
         self.client.force_login(self.user)
