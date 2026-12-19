@@ -7,6 +7,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -48,12 +49,19 @@ def checkpoint(path, state):
     os.replace(stream.name, path)
 
 
-def collect(key, days, pages, path, daily_limit=10):
+def collect(key, days, pages, path, daily_limit=10, *, daily=False):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with path.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state = json.loads(path.read_text()) if path.exists() else {}
-        return search(key, days, pages, path, daily_limit, state, datetime.now(timezone.utc))
+        now = datetime.now(timezone.utc)
+        # Check under the same lock as the reservation, including empty exports.
+        if daily and (last := state.get("last")):
+            zone = ZoneInfo("Australia/Sydney")
+            fetched = datetime.fromisoformat(last["fetched_at"])
+            if fetched.astimezone(zone).date() == now.astimezone(zone).date():
+                return {**last, "reused": True, "credits_charged": 0}
+        return search(key, days, pages, path, daily_limit, state, now)
 
 
 def search(key, days, pages, path, daily_limit, state, now):
@@ -61,7 +69,7 @@ def search(key, days, pages, path, daily_limit, state, now):
     if state.get("day") != today:
         state.update(day=today, used=0)
     if state["used"] >= daily_limit:
-        raise ValueError("Daily limit reached. Use --replay for the last saved export.")
+        raise ValueError("Daily limit reached. Retry after 00:00 UTC. --replay reads the previous export only.")
     left = balance(key)
     if not left:
         raise ValueError("No TheirStack credits left. No search attempted.")
@@ -151,6 +159,7 @@ def main():
     parser.add_argument("--pages", type=int, choices=range(1, 6), default=1)
     parser.add_argument("--daily-limit", type=int, choices=range(1, 126), default=10, metavar="CREDITS")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--daily", action="store_true", help="Reuse today's export (Australia/Sydney) if available")
     mode.add_argument("--balance", action="store_true", help="Check remaining credits without searching")
     mode.add_argument("--replay", action="store_true", help="Read the last successful export offline")
     args = parser.parse_args()
@@ -165,7 +174,7 @@ def main():
         elif args.balance:
             output = {"credits_left": balance(key)}
         else:
-            output = collect(key, args.days, args.pages, path, args.daily_limit)
+            output = collect(key, args.days, args.pages, path, args.daily_limit, daily=args.daily)
     except (requests.RequestException, KeyError, AttributeError, TypeError, json.JSONDecodeError):
         parser.exit(1, "TheirStack request failed or returned invalid data; search incomplete.\n")
     except OSError:
