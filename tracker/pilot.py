@@ -77,7 +77,10 @@ def screen_boards(known, history, budget, employers):
             budget -= 1
             sleep(1)
             jobs = fetch(url + "/jobs").json()["jobs"]
-            au = [j for j in jobs if j.get("internal_job_id") and AU.search(j["location"]["name"])]
+            au = [
+                j for j in jobs
+                if j.get("internal_job_id") and AU.search((j.get("location") or {}).get("name") or "")
+            ]
             check.update(total=len(jobs), australian=len(au))
             if au:
                 budget -= 1
