@@ -16,6 +16,24 @@ from .models import Application, CareerRelease, EmployerBoard, Opportunity
 
 
 class SourcePilotTests(TestCase):
+    @patch.object(pilot, "DIRECTORIES", {"directory": "https://example.org/boards.csv"})
+    @patch.object(pilot, "sleep")
+    @patch.object(pilot, "fetch")
+    def test_greenhouse_skips_missing_locations_and_continues_screening(self, fetch, sleep):
+        jobs = [{"internal_job_id": 1}, {"internal_job_id": 2, "location": None},
+                {"internal_job_id": 3, "location": {}}, {"internal_job_id": 4, "location": {"name": None}},
+                {"internal_job_id": 5, "location": {"name": "Sydney, Australia"},
+                 "title": "Platform Engineer", "absolute_url": "https://example.org/5"}]
+        fetch.side_effect = [
+            Mock(text="slug,ats\nfirst,greenhouse\nsecond,greenhouse"),
+            Mock(**{"json.return_value": {"jobs": jobs}}),
+            Mock(**{"json.return_value": {"name": "First"}}),
+            Mock(**{"json.return_value": {"jobs": []}}),
+        ]
+        first, second = pilot.screen_boards(set(), {}, 4, set())
+        self.assertEqual((first["total"], first["australian"], first["url"]), (5, 1, "https://example.org/5"))
+        self.assertEqual(second["slug"], "second")
+
     @patch.object(pilot, "sleep")
     @patch.object(pilot, "fetch")
     def test_ashby_uses_listed_roles_and_secondary_locations(self, fetch, sleep):
